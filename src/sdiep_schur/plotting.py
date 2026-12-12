@@ -7,59 +7,121 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
+
+from .theory import delta_cycle, delta_phase
 
 
 def plot_coherence(df: pd.DataFrame, out_dir: Path) -> None:
-    """Plot empirical and theoretical coherence values."""
-    fig, ax = plt.subplots(figsize=(7, 5))
-    for basis in df["basis"].unique():
+    """Plot the measured coherence at integer orders.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Output of ``systematic_coherence``.
+    out_dir : Path
+        Directory for the PDF.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(7.1, 3.8))
+    styles = {
+        "Cycle": ("#125582", "o", 5, "Canonical cycle"),
+        "Phase": ("#c45616", "x", 4, "Phase-optimised cycle"),
+        "Paley": ("#00796a", "s", 6, "Paley"),
+        "Walsh": ("#73368a", "+", 8, "Walsh–Hadamard"),
+    }
+    for basis, (colour, marker, size, label) in styles.items():
         g = df[df["basis"] == basis].sort_values("n")
-        ax.plot(g["n"], g["M_empirical"], "o", markersize=3, alpha=0.7, label=f"{basis} (empirical)")
-        ax.plot(g["n"], g["M_theoretical"], "-", linewidth=1.5, alpha=0.8, label=f"{basis} (theory)")
-    ax.set_xlabel(r"Dimension $n$")
+        if g.empty:
+            continue
+        ax.plot(
+            g["n"], g["M_empirical"], marker, ms=size, color=colour, mfc="none", mew=1, label=label
+        )
+    ax.set_xlabel(r"Order $n$")
     ax.set_ylabel(r"Coherence $M(Q)$")
     ax.set_ylim(0.9, 2.1)
-    ax.grid(True, alpha=0.3)
-    ax.legend(fontsize=8, ncol=2, loc="upper right")
+    ax.grid(True, alpha=0.2)
+    ax.legend(fontsize=9, ncol=2, loc="center right", frameon=False)
     fig.tight_layout()
-    fig.savefig(out_dir / "fig_exp1_coherence.pdf", dpi=300, bbox_inches="tight")
+    fig.savefig(out_dir / "fig_exp1_coherence.pdf")
     plt.close(fig)
 
 
-def plot_success_heatmaps(df: pd.DataFrame, out_dir: Path) -> None:
-    """Create one success-rate panel per tested dimension."""
-    for n in sorted(df["n"].unique()):
-        bases = sorted(df[df["n"] == n]["basis"].unique())
-        fig, axes = plt.subplots(1, len(bases), figsize=(4 * len(bases), 3), sharey=True)
-        if len(bases) == 1:
-            axes = [axes]
-        data_n = df[df["n"] == n]
-        for idx, basis in enumerate(bases):
-            ax = axes[idx]
-            g = data_n[data_n["basis"] == basis].sort_values("trace_sum")
-            scatter = ax.scatter(g["trace_sum"], np.zeros(len(g)), c=g["rate"], s=80, cmap="RdYlGn", vmin=0, vmax=1, edgecolors="k", linewidths=0.5)
-            ax.set_xlabel(r"Trace sum $1+\sum_{j\geq 2}\lambda_j$")
-            ax.set_title(f"{basis} basis")
-            ax.set_yticks([])
-            ax.set_ylim([-0.5, 0.5])
-            if idx == len(axes) - 1:
-                plt.colorbar(scatter, ax=ax, label="Success rate")
-        fig.suptitle(rf"Realisation probability: $n={n}$", fontsize=12)
-        fig.tight_layout()
-        fig.savefig(out_dir / f"fig_exp2_heatmap_n{n}.pdf", dpi=300, bbox_inches="tight")
-        plt.close(fig)
+def plot_success_rates(df: pd.DataFrame, out_dir: Path) -> None:
+    """Plot estimated rates and pointwise Wilson intervals by order.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Output of ``success_rate_grid``.
+    out_dir : Path
+        Directory for the combined PDF.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    orders = sorted(df["n"].unique())
+    cols = min(2, len(orders))
+    rows = (len(orders) + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(4.0 * cols, 2.66 * rows), squeeze=False)
+    styles = (
+        ("Cycle", "#125582", "o", "Canonical cycle", delta_cycle),
+        ("Phase", "#c45616", "x", "Phase-optimised cycle", delta_phase),
+    )
+    for ax, n in zip(axes.flat, orders):
+        block = df.loc[df["n"] == n]
+        for basis, colour, marker, label, threshold in styles:
+            g = block.loc[block["basis"] == basis].sort_values("trace_sum")
+            if g.empty:
+                continue
+            x = g["trace_sum"].to_numpy()
+            ax.fill_between(
+                x,
+                g["ci_lower"].to_numpy(),
+                g["ci_upper"].to_numpy(),
+                color=colour,
+                lw=0,
+                alpha=0.15,
+            )
+            ax.plot(
+                x,
+                g["rate"],
+                marker=marker,
+                markersize=3.0,
+                markerfacecolor="none",
+                color=colour,
+                label=label,
+                linewidth=1.0,
+            )
+            ax.axvline(threshold(int(n)), linewidth=1.2, linestyle="--", color=colour)
+        ax.set_title(rf"$n={n}$", fontsize=11, pad=4)
+        ax.tick_params(labelsize=9)
+        ax.ticklabel_format(axis="y", useOffset=False)
+        ax.grid(True, alpha=0.2)
+    for ax in axes.flat[len(orders) :]:
+        ax.remove()
+    handles = [
+        Line2D([0], [0], color=colour, marker=marker, ms=4, mfc="none", label=label)
+        for _, colour, marker, label, _ in styles
+    ]
+    handles.append(Line2D([0], [0], color="#535861", ls="--", label="Trace thresholds"))
+    fig.legend(handles=handles, ncol=3, loc="upper center", frameon=False, fontsize=9)
+    fig.supxlabel(r"Trace $T$", fontsize=10, y=0.015)
+    fig.supylabel("Observed success rate", fontsize=10, x=0.015)
+    fig.tight_layout(rect=(0.03, 0.045, 1, 0.945), pad=0.75)
+    fig.savefig(out_dir / "fig_exp2_success.pdf")
+    plt.close(fig)
 
 
 def plot_sharpness(df: pd.DataFrame, out_dir: Path) -> None:
     """Plot the sharpness curve with the theoretical crossing."""
-    fig, ax = plt.subplots(figsize=(7, 5))
-    ax.plot(df["t"], df["min_entry"], "k-", linewidth=1.5)
-    ax.axhline(0.0, color="red", linestyle="--", linewidth=1.0, alpha=0.7, label="Zero line")
+    fig, ax = plt.subplots(figsize=(4.8, 3.1))
+    ax.plot(df["t"], df["min_entry"], color="#125582", linewidth=1.6)
+    ax.axhline(0.0, color="0.45", linestyle="--", linewidth=1.0, alpha=0.7, label="Zero line")
     t_star = float(df["t_star"].iloc[0])
-    ax.axvline(t_star, color="blue", linestyle="--", linewidth=1.0, alpha=0.7, label=rf"$t^*={t_star:.4f}$")
-    ax.set_xlabel(r"$t = \lambda_{j^*}$")
+    ax.axvline(
+        t_star, color="#c45616", linestyle="--", linewidth=1.0, alpha=0.7, label=rf"$t^*={t_star:.4f}$"
+    )
+    ax.set_xlabel(r"Prescribed eigenvalue $t$")
     ax.set_ylabel(r"$\min_{k,\ell} P(\Lambda)_{k\ell}$")
-    ax.set_title(rf"Sharpness demonstration: $n={int(df['n'].iloc[0])}$, canonical cycle basis")
     ax.grid(True, alpha=0.3)
     ax.legend()
     fig.tight_layout()
@@ -69,27 +131,54 @@ def plot_sharpness(df: pd.DataFrame, out_dir: Path) -> None:
 
 def plot_timing(df: pd.DataFrame, out_dir: Path) -> None:
     """Plot construction and evaluation timings with asymptotic guides."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.6))
-    for basis in df["basis"].unique():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 3.1))
+    for basis, marker, colour, size in [
+        ("Cycle", "o", "#125582", 8),
+        ("Phase", "x", "#c45616", 6),
+        ("Walsh", "+", "#00796a", 5),
+    ]:
         g = df[df["basis"] == basis].sort_values("n")
-        ax1.loglog(g["n"], g["construction_time_ms"], "o-", label=basis, markersize=5)
-        ax2.loglog(g["n"], g["evaluation_time_ms"], "s-", label=basis, markersize=5)
-    ref_n = np.array([4, 128], dtype=float)
-    cycle = df[df["basis"] == "Cycle"]
-    c_anchor = float(cycle[cycle["n"] == 16]["construction_time_ms"].iloc[0])
-    e_anchor = float(cycle[cycle["n"] == 16]["evaluation_time_ms"].iloc[0])
-    ax1.loglog(ref_n, c_anchor * (ref_n / 16.0) ** 2, ":", alpha=0.6, label=r"$O(n^2)$")
-    ax2.loglog(ref_n, e_anchor * (ref_n / 16.0) ** 3, ":", alpha=0.6, label=r"$O(n^3)$")
+        if g.empty:
+            continue
+        for ax, column in [(ax1, "construction_time_ms"), (ax2, "evaluation_time_ms")]:
+            ax.loglog(
+                g["n"],
+                g[column],
+                marker=marker,
+                ms=size,
+                mfc="none",
+                label=basis,
+                color=colour,
+                lw=1.2,
+            )
+    cycle = df[df["basis"] == "Cycle"].sort_values("n")
+    anchor = cycle.iloc[-1]
+    ref_n = cycle["n"].to_numpy(dtype=float)[-4:]
+    ratio = ref_n / anchor["n"]
+    ax1.loglog(
+        ref_n,
+        2.5 * anchor["construction_time_ms"] * ratio**2,
+        ":",
+        color="0.35",
+        label=r"$\propto n^2$",
+    )
+    ax2.loglog(
+        ref_n,
+        2.5 * anchor["evaluation_time_ms"] * ratio**3,
+        ":",
+        color="0.35",
+        label=r"$\propto n^3$",
+    )
     ax1.set_xlabel(r"Dimension $n$")
     ax1.set_ylabel("Construction time (ms)")
-    ax1.set_title("Basis construction cost")
+    ax1.set_title("Generating $Q$")
     ax1.grid(True, alpha=0.3, which="both")
-    ax1.legend()
+    ax1.legend(fontsize=8, frameon=False)
     ax2.set_xlabel(r"Dimension $n$")
     ax2.set_ylabel("Evaluation time (ms)")
-    ax2.set_title(r"$P(\Lambda)$ computation cost")
+    ax2.set_title(r"Forming $Q\Lambda Q^\top$")
     ax2.grid(True, alpha=0.3, which="both")
-    ax2.legend()
+    ax2.legend(fontsize=8, frameon=False)
     fig.tight_layout()
     fig.savefig(out_dir / "fig_exp4_timing.pdf", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -102,11 +191,20 @@ def plot_convergence(df: pd.DataFrame, out_dir: Path) -> None:
     lower = (g["rate"] - g["ci_lower"]).clip(lower=0.0).to_numpy()
     upper = (g["ci_upper"] - g["rate"]).clip(lower=0.0).to_numpy()
     yerr = np.vstack([lower, upper])
-    ax.errorbar(g["n_trials"], g["rate"], yerr=yerr, fmt="o-", capsize=5, capthick=2, linewidth=2, markersize=8)
+    ax.errorbar(
+        g["n_trials"],
+        g["rate"],
+        yerr=yerr,
+        fmt="o-",
+        capsize=5,
+        capthick=2,
+        linewidth=2,
+        markersize=8,
+    )
     final = float(g.iloc[-1]["rate"])
-    ax.axhline(final, color="red", linestyle="--", alpha=0.5, label=rf"Final estimate: {final:.4f}")
+    ax.axhline(final, color="0.45", linestyle="--", alpha=0.5, label=rf"Final estimate: {final:.4f}")
     ax.set_xlabel("Number of Monte-Carlo trials")
-    ax.set_ylabel(r"Success rate $\mathbb{P}[P(\Lambda)\ge 0]$")
+    ax.set_ylabel(r"Success rate $\mathbb{P}[P(\Lambda)\geq 0]$")
     ax.set_title("Convergence of Monte-Carlo estimate (95% CI)")
     ax.set_xscale("log")
     ax.grid(True, alpha=0.3)
@@ -118,18 +216,29 @@ def plot_convergence(df: pd.DataFrame, out_dir: Path) -> None:
 
 def plot_threshold_landscape(df: pd.DataFrame, out_dir: Path) -> None:
     """Plot the canonical and phase-optimised thresholds up to n=100."""
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(df["n"], df["delta_canonical"], "o", markersize=3, alpha=0.7, label=r"$\delta_n$ (canonical)")
-    ax.plot(df["n"], df["delta_phase"], "s", markersize=3, alpha=0.7, label=r"$\delta_n^{(\mathrm{ph})}$ (phase)")
-    ax.axhline(0.5, linestyle="--", linewidth=1.5, alpha=0.7, label=r"baseline $\delta=1/2$")
-    n_mult8 = [int(n) for n in df["n"] if n % 8 == 0]
-    d_mult8 = [float(df[df["n"] == n]["delta_canonical"].iloc[0]) for n in n_mult8]
-    ax.plot(n_mult8, d_mult8, "x", markersize=8, markeredgewidth=2, label=r"$8\mid n$ (canonical)")
-    ax.set_xlabel(r"Dimension $n$")
-    ax.set_ylabel(r"Sufficient threshold $\delta$")
-    ax.set_ylim(0.0, 0.55)
-    ax.grid(True, alpha=0.3)
-    ax.legend()
+    n = df["n"].to_numpy()
+    fig, axes = plt.subplots(2, 1, figsize=(7.1, 4.45), sharex=True, height_ratios=(1, 1.4))
+    upper, lower = axes
+    upper.plot(n, df["delta_canonical"], "o", ms=5, mfc="none", color="#125582", label="Canonical")
+    upper.plot(n, df["delta_phase"], "x", ms=4, color="#c45616", label="Phase-optimised")
+    upper.set_ylabel("Trace threshold")
+    upper.legend(frameon=False, loc="center right", ncol=2, fontsize=9)
+    upper.set_ylim(-0.02, 0.55)
+    gain = 0.5 - df["delta_phase"].to_numpy()
+    for mask, label, colour, marker in [
+        (n % 4 == 0, r"$4\mid n$", "#125582", "o"),
+        (n % 4 == 2, r"$n\equiv 2\ (\mathrm{mod}\ 4)$", "#00796a", "s"),
+        (n % 2 == 1, r"$n$ odd", "#c45616", "^"),
+    ]:
+        lower.loglog(n[mask], gain[mask], marker=marker, mfc="white", ms=4,
+                     linewidth=0.8, color=colour, label=label)
+    ticks = [3, 5, 10, 20, 40, 60, 100]
+    lower.set_xticks(ticks, labels=[str(k) for k in ticks])
+    lower.set_ylabel(r"$1/2-\delta_n^{(\mathrm{ph})}$")
+    lower.set_xlabel(r"Order $n$")
+    lower.legend(frameon=False, fontsize=9, loc="lower left")
+    for ax in axes:
+        ax.grid(True, alpha=0.2)
     fig.tight_layout()
-    fig.savefig(out_dir / "fig_supp_threshold_landscape.pdf", dpi=300, bbox_inches="tight")
+    fig.savefig(out_dir / "fig_supp_threshold_landscape.pdf", bbox_inches="tight")
     plt.close(fig)

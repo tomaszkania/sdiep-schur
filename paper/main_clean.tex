@@ -1,61 +1,20 @@
-\documentclass[12pt,fleqn]{amsart}
-
-% Encoding
+\documentclass[11pt,a4paper]{amsart}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-
-% Page Layout
-\usepackage{a4wide, booktabs}
-\usepackage{scrextend}
-
-% Maths Packages
-\usepackage{amssymb,amsthm,latexsym}
-\usepackage{mathrsfs}
-\usepackage{dsfont}
-\usepackage[mathscr]{euscript}
-\usepackage{esint, enumitem, graphicx}
-\usepackage{newtxtext,newtxmath} 
-\usepackage{mathtools}
-% Colour
-\usepackage[usenames,dvipsnames,x11names]{xcolor}
+\usepackage{a4wide,lmodern,amssymb,mathtools,booktabs,graphicx,enumitem}
+\usepackage{microtype,xcolor,url}
+\usepackage[colorlinks=true,urlcolor=blue,citecolor=black,linkcolor=black,bookmarksnumbered=true]{hyperref}
+\usepackage[section]{placeins}
+\hyphenation{Page-Rank Page-Rank-ing}
 \graphicspath{{figures/}{paper/figures/}{./}}
-\usepackage{listings}
-
-% Define Mathematica syntax highlighting
-\lstdefinelanguage{Mathematica}{
-  morekeywords={ForAll, Resolve, Reals, Sqrt},
-  sensitive=true,
-  morecomment=[l]{(*},
-  morecomment=[r]{*)},
-  morestring=[b]{"}
-}
-\DeclareMathOperator{\ES}{ES}
-% Web
-\usepackage{url}
-
-\usepackage{microtype}
-\usepackage{hyperref}
-\hypersetup{hidelinks}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usepackage{tikz}
-
-\renewcommand{\le}{\leqslant}
-\renewcommand{\ge}{\geqslant}
-
-\title[Dimension-dependent bounds for the SDIEP]{Dimension-dependent bounds for the SDIEP via phase optimisation and Paley-type constructions}
-\author{Tomasz Kania}
-\address{Institute of Mathematics, Czech Academy of Sciences, \v{Z}itn\'{a} 25, 115~67 Prague 1, Czech Republic \& Institute of Mathematics, Jagiellonian University, {\L}ojasiewicza 6, 30-348 Kraków, Poland}
-\email{tomasz.marcin.kania@gmail.com}
-\subjclass[2020]{15B51 (primary), 15A18, 15B48, 05B20, 05C50, 60J10 (secondary).}
-\keywords{Symmetric doubly stochastic inverse eigenvalue problem, Sule\u{\i}manova spectrum, cycle basis, phase optimisation, coherence, Walsh--Hadamard matrix, Paley construction}
-\dedicatory{In memoriam: Miroslav Fiedler (1926--2015),\\
-on the occasion of the tenth anniversary of his passing}
-
-\date{\today}
-\thanks{IM CAS (RVO 67985840). }
-
-\newtheorem{thm}{Theorem}
+\urlstyle{same}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{1.5em}
+\setlist[enumerate]{leftmargin=*,label={\normalfont(\roman*)},itemsep=2pt}
+\numberwithin{equation}{section}
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+\newtheorem{thm}{Theorem}[section]
 \newtheorem{prop}[thm]{Proposition}
 \newtheorem{lem}[thm]{Lemma}
 \newtheorem{cor}[thm]{Corollary}
@@ -63,995 +22,923 @@ on the occasion of the tenth anniversary of his passing}
 \newtheorem{alg}[thm]{Algorithm}
 \theoremstyle{remark}
 \newtheorem{rem}[thm]{Remark}
-
-\newcommand{\R}{\mathbb{R}}
-\newcommand{\1}{\mathbf{1}}
-\newcommand{\Lam}{\Lambda}
-
+\newcommand{\R}{\mathbb R}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\sul}{Sule\u{\i}manova}
+\newcommand{\ph}{\mathrm{ph}}
+\title[Dimension-dependent bounds for the SDIEP]{Dimension-dependent bounds for the SDIEP via phase optimisation and Paley-type constructions}
+\author{Tomasz Kania}
+\address[T.~Kania]{Mathematical Institute\\Czech Academy of Sciences\\\v Zitn\'a 25 \\115 67 Praha 1\\Czech Republic  and  Institute of Mathematics and Computer Science\\ Jagiellonian University\\ {\L}ojasiewicza 6, 30-348 Krak\'{o}w, Poland
+}
+\email{kania@math.cas.cz, tomasz.marcin.kania@gmail.com}
+\thanks{RVO: 67985840.}
+\dedicatory{To the memory of Miroslav Fiedler on the centenary of his birth, 7 April 2026}
+\subjclass[2020]{Primary 15B51, 65F18. Secondary 15A18, 15B48, 05B20, 65T50}
+\keywords{Symmetric doubly stochastic matrices, inverse eigenvalue problem, Sule\u{\i}manova spectrum, Schur--Horn theorem, fast transforms, PageRank}
+\date{}
 \begin{document}
-\maketitle
-
 \begin{abstract}
-We develop structured numerical linear algebra algorithms for constructing symmetric doubly stochastic matrices with prescribed Sule\u{\i}manova spectrum.  The algorithms use the Schur realisation
-\(P(\Lambda)=Q\Lambda Q^{\top}\), where \(Q\) is a structured orthogonal basis with Perron column \(\mathbf 1/\sqrt n\); entrywise non-negativity is certified by a coherence constant that is cheap to compute and sharp for the bases considered here.  For the canonical cycle basis we compute the exact size-dependent threshold
-\[
-\delta_n=1-\frac{1}{2\cos^2\!\Big(\frac{\pi}{4n}\rho(n)\Big)},
-\quad
-\rho(n)\in\{0,1,2,4\}\ \text{determined by } n\bmod 8,
-\]
-which improves the previously used \(1/2\) bound if and only if \(8\nmid n\), and we prove sharpness for that template.  We then introduce an optimally phase-aligned cycle basis for which
-\[
-\delta_n^{\rm (ph)}=
-\begin{cases}
-\displaystyle 1-\dfrac{1}{2\cos^2(\pi/n)},   & n\equiv 0\pmod{4},\\[2mm]
-\displaystyle 1-\dfrac{1}{2\cos^2(\pi/2n)},  & n\equiv 2\pmod{4},\\[2mm]
-\displaystyle 1-\dfrac{1}{2\cos^2(\pi/4n)},  & n\ \text{odd},
-\end{cases}
-\]
-so \(\delta_n^{\rm (ph)}<1/2\) for every \(n\ge3\).  In Hadamard orders, including Sylvester--Walsh and Paley families, the coherence is optimal, \(M(Q)=1\), and every strict Sule\u{\i}manova list is realised.  The numerical part of the paper gives reproducible tests of the certificates, floating-point residuals, computational cost, Monte-Carlo success probabilities, and two application-oriented experiments: design of reversible Markov chains with prescribed mixing rates and average-consensus iterations with certified non-negative weights.
+We determine the least trace that guarantees a symmetric doubly stochastic realisation of every Sule\u{\i}manova spectrum of a given order. The threshold is zero in even order and $1/n$ in odd order $n$. In even order a discrete Hartley transform and a sequence of plane rotations give a realisation with constant diagonal. In odd order a one-dimensional extension gives a sharper bound when the smallest modulus of the non-Perron eigenvalues is known. Setup and matrix--vector multiplication each require $O(n\log n)$ operations and $O(n)$ storage. For a prescribed orthogonal eigenbasis the answer depends on its largest entry. We compare the sharp thresholds for the canonical and phase-optimised cycle bases with the zero threshold for Paley and Sylvester matrices. A diagonal test suffices for individual spectra. We compare direct and iterative solutions of personalised PageRank problems on the resulting reversible chains. Matrix-free experiments reach orders $2^{24}$ for the Walsh--Hadamard transform and $10^7$ for cycle transforms.
 \end{abstract}
+\maketitle
 
 \section{Introduction}
 
-A real square matrix is called doubly stochastic if it has non-negative entries and all of its row and column sums are equal to one. The Symmetric Doubly Stochastic Inverse Eigenvalue Problem (SDIEP) asks for the necessary and sufficient conditions under which a given list of real numbers $\sigma = (\lambda_1, \lambda_2, \dots, \lambda_n)$ can be the spectrum of an $n \times n$ symmetric doubly stochastic matrix \cite{GK20}. By the Perron--Frobenius theorem, any such matrix must have a Perron eigenvalue of $1$, corresponding to the eigenvector of all ones. This fixes $\lambda_1=1$ and, by Gershgorin's circle theorem, bounds all other eigenvalues to the interval $[-1, 1]$.\smallskip
+A reversible Markov chain with uniform stationary distribution has a symmetric doubly stochastic transition matrix. Prescribing its nontrivial eigenvalues fixes the decay rates of its modes. Constructing the chain from those rates poses two difficulties. An orthogonal change of basis can enforce unit row sums while leaving some transition probabilities negative. Even when the construction succeeds, the cost of storing the matrix may preclude its use. For example, a dense matrix of order $2^{24}$ requires $2^{51}$ bytes in double precision.
 
-A significant body of research focuses on the realisability of a \emph{Sule\u{\i}manova spectrum}, a list of the form $(1, \lambda_2, \dots, \lambda_n)$ where each $\lambda_j \le 0$ for $j \ge 2$ and the trace is non-negative, $1 + \sum_{j=2}^n \lambda_j \ge 0$. A powerful constructive method for tackling this problem is the Schur template: given a diagonal matrix $\Lambda = \operatorname{diag}(1, \lambda_2, \dots, \lambda_n)$, one constructs a candidate matrix $P(\Lambda) = Q\Lambda Q^\top$. If $Q$ is an orthogonal matrix whose first column is the Perron eigenvector $q_0 = \mathbf{1}/\sqrt{n}$, the resulting matrix $P(\Lambda)$ is automatically symmetric, doubly stochastic, and has the desired spectrum. 
-\medskip
+The symmetric doubly stochastic inverse eigenvalue problem (SDIEP) asks which real lists occur as spectra of symmetric non-negative matrices with row and column sums equal to one. For early work see Perfect \cite{Perfect}, Perfect and Mirsky \cite{PM65} and Fiedler \cite{Fiedler72}. We consider \emph{\sul{} spectra} \cite{Suleimanova65,Paparella16}, written as
+\begin{equation}\label{eq:list}
+ \sigma=(1,-x_1,\ldots,-x_{n-1}),\qquad
+ x_i\geqslant0,\qquad S=\sum_{i=1}^{n-1}x_i\leqslant1,\qquad T=1-S .
+\end{equation}
+Thus $T$ is the trace. Fiedler \cite[Theorem~2.4]{Fiedler74} proved symmetric non-negative realisability. The unit row sums impose an additional restriction. For instance, if $n$ is odd, the list $(1,-r,0,\ldots,0)$ is realisable in the symmetric doubly stochastic class precisely when $0\leqslant r\leqslant(n-1)/n$ \cite{Sarkhoni25}.
 
-\noindent\textbf{Algorithmic template (Schur realisation).}
+Johnson and Paparella \cite[Theorem~6.3 and Remark~6.4]{JP16} realised every list \eqref{eq:list} in Hadamard orders. Gnacik and the author \cite{GK20} obtained the dimension-independent sufficient condition $T\geqslant1/2$ by prescribing a real eigenbasis of the cycle. In the terminology of \cite{GK20}, a $\delta$-\sul{} spectrum has $T\geqslant\delta$. There are two ways to ask how small $\delta$ can be. May the basis depend on the list, or must one basis work for all ordered lists of a given trace? We first give the answer when the basis may depend on the list. Write $p_{\min}(P)=\min_{k,\ell}P_{k\ell}$ and $z=\min_i x_i$.
 
-Given a basis $Q$ with $q_0=\1/\sqrt n$ and a list $\Lambda=\mathrm{diag}(1,\lambda_2,\ldots,\lambda_n)$:
-\begin{enumerate}[leftmargin=*,itemsep=1pt]
-\item Form $Y:=Q\Lambda$ \hfill (cost $O(n^2)$)
-\item Form $P:=YQ^\top$ \hfill (dense GEMM, cost $O(n^3)$)
-\item (Optional) Check entrywise nonnegativity: $\min_{k,\ell}P_{k\ell}\ge -\tau$ with tolerance $\tau$.
-\end{enumerate}
-For a chosen $Q$, Lemma~\ref{lem:coh} gives the sum-only sufficient condition $1+\sum_{j=2}^n\lambda_j>1-\tfrac{1}{M(Q)}$ that guarantees $P\ge0$. Lower $M(Q)$ \emph{tightens} this certificate.
-\medskip
-
-The entire problem is thus reduced to a single, challenging question: for a given spectrum $\Lambda$ and a chosen basis $Q$, what conditions guarantee that $P(\Lambda)$ is entrywise non-negative?\smallskip
-
-The papers \cite{Perfect} and \cite{PM65} seem to be foundational for the problem. Recent work has approached this question from several angles. One approach provides general sufficient conditions that depend only on the sum of the non-Perron eigenvalues. A key result in this vein was provided by Gnacik and the author \cite{GK20}, who used the eigenbasis of the $n$-cycle graph for $Q$ to show that any Sule\u{\i}manova spectrum is realisable if $1 + \sum_{j=2}^n \lambda_j > 1/2$. It was noted, however, that this bound appeared to be sharp for this basis, particularly in dimensions where $n$ is a multiple of 8. A different approach, seen in the work of Sarkhoni \emph{et al}.~\cite{Sarkhoni25}, forgoes general sum-based conditions and instead derives necessary and sufficient conditions for highly structured spectra, such as $(1, 0, \dots, 0, \lambda_n)$, by constructing a bespoke orthogonal matrix $Q$ tailored to that specific list.\smallskip
-
-In this paper, we unify and advance these perspectives. We begin by revisiting the cycle-walk basis from \cite{GK20}, replacing their baseline bound with a precise, dimension-dependent threshold that confirms the `$8 \mid n$' barrier is an artefact of the basis, not the problem itself. We then resolve this issue by introducing an optimally phase-aligned cycle basis that yields an improved bound, strictly better than $1/2$ for all dimensions $n \ge 3$. Finally, we generalise the underlying principle to a criterion based on basis \emph{coherence}, showing that Walsh--Hadamard bases from elementary abelian $2$-groups, and more generally Hadamard orders such as Paley families, achieve the ideal coherence.  After the theoretical development we give numerical tests, residual checks, timing measurements, and application experiments for Markov-chain and average-consensus design.\smallskip
-
-Let $\sigma=(1,\lambda_2,\ldots,\lambda_n)$ with $\lambda_j\in[-1,0]$ for $j\ge 2$. Following Paparella \cite{Paparella16}, we call $\sigma$ a~\emph{Sule\u{\i}manova spectrum} and say it is \emph{$\delta$-Sule\u{\i}manova} if
+\begin{mainthm}\label{thm:main}
+Let $n\geqslant2$ and let $\sigma$ satisfy \eqref{eq:list}. There is a real symmetric matrix $P$ with spectrum $\sigma$, unit row sums and
+\begin{equation}\label{eq:adaptive}
+ n p_{\min}(P)=
+ \begin{cases}
+ T,& n\ \text{even},\\[1mm]
+ \displaystyle\frac{nT-1}{n-1}+z,& n\ \text{odd}.
+ \end{cases}
+\end{equation}
+For fixed admissible $n,T,z$ the right-hand side is the largest lower bound that can be guaranteed for every such list. The least $\tau_n\in[0,1]$ for which every list of order $n$ with $T\geqslant\tau_n$ admits a symmetric doubly stochastic realisation is
 \[
-1+\sum_{j=2}^n\lambda_j>\delta .
+ \tau_n=\begin{cases}0,&n\ \text{even},\\1/n,&n\ \text{odd}.\end{cases}
 \]
-%The symmetric doubly stochastic inverse eigenvalue problem (SDIEP) asks when $\sigma$ is the spectrum of a symmetric, doubly stochastic matrix.
+The construction and each subsequent matrix--vector product take $O(n\log n)$ operations and $O(n)$ storage.
+\end{mainthm}
 
-In \cite{GK20} a Markov-chain-inspired template was introduced: take $Q=[w_0,\ldots,w_{n-1}]$ to be a real orthonormal eigenbasis of the simple random walk on the $n$-cycle, so $w_0=\1/\sqrt n$ and, for $k\ge 1$,
-\[
-w_k(j)=\sqrt{\tfrac{2}{n}}\;\sin\!\Big(\tfrac{2\pi kj}{n}+\tfrac{\pi}{4}\Big)\quad (j=0,\ldots,n-1).
-\]
-Setting $P(\Lam)=Q\,\mathrm{diag}(1,\lambda_1,\ldots,\lambda_{n-1})\,Q^\top$ gives a symmetric matrix with unit row sums. Using $S_j(k):=\sin\!\big(\tfrac{2\pi kj}{n}+\tfrac{\pi}{4}\big)$ one has
-\[
-p_{kl}=\frac1n\!\left(1+2\sum_{j=1}^{n-1}\lambda_j\,S_j(k)\,S_j(l)\right).
-\]
-The crude estimate $S_j(k)S_j(l)\le 1$ and $\lambda_j\le 0$ yields the sufficient condition $1+\sum_{j=2}^n\lambda_j>\tfrac12$. It was also observed that when $8\mid n$ there are $j,k$ with $S_j(k)=1$, so this estimate cannot beat $\tfrac12$ for those sizes, and exhibited a $5\times 5$ spectrum at sum $0.48$ violating entrywise positivity. This suggests  trying other orthogonal choices of $Q$ to reduce the worst interaction $n\,|q_j(k)q_j(l)|$ (all from \cite{GK20}).
+In particular the best constant valid in all dimensions is $1/3$, forced by order three. Every list can also be realised after appending at most one zero. For odd $n$, the sufficient condition $nT+(n-1)z\geqslant1$ applies to some lists below $1/n$. The assertion of optimality concerns a guarantee over all lists with these parameters. A negative value in \eqref{eq:adaptive} need not rule out a different realisation of an individual list.
 
-\medskip
-In the present paper, we keep the Schur template $P(\Lam)=Q\Lam Q^\top$ and:
-\begin{itemize}
-\item compute \emph{exactly} the worst coefficient for the canonical cycle basis, obtaining a closed-form $\delta_n$ that improves $\tfrac12$ iff $8\nmid n$, with a matching sharpness example;
-\item introduce an \emph{optimally phase-aligned} cycle basis (still orthogonal, same Perron column) giving the \emph{correct} piecewise bound $\delta_n^{\rm (ph)}<\tfrac12$ for every $n\ge3$, which strictly improves the $8\mid n$ case and is optimal within the cycle family;
-\item prove a general `coherence $\Rightarrow$ sufficient $\delta$' lemma and apply it to Walsh--Hadamard bases from elementary abelian $2$-groups and to Hadamard orders (via Paley), obtaining \emph{$\delta=0$ in those orders only}. Here `$\delta=0$' means the \emph{strict} condition $1+\sum\lambda_j>0$ suffices; this does not contradict obstructions on the boundary $1+\sum\lambda_j=0$ (\emph{e.g.}, $(1,0,\dots,0,-1)$ in odd dimensions);
-\item give a numerical linear algebra implementation path: dense Schur construction, coherence-based certification, residual checks, timing experiments, Monte-Carlo stress tests, and two application tests in reversible Markov chains and average consensus.
-\end{itemize}
+The proof in Section~\ref{sec:adaptive} splits the space into two subspaces of equal dimension in the even case. A cycle basis on one subspace leaves just enough freedom on the other to equalise the diagonal by the Schur--Horn theorem. The key point is the majorisation inequality in Lemma~\ref{lem:maj}. The construction uses the same fast transforms as the fixed-basis method, together with at most $n/2$ plane rotations.
 
+For a fixed orthogonal basis $Q=[q_0,\ldots,q_{n-1}]$ with $q_0=\1/\sqrt n$, set
+\[
+  M(Q)=n\max_{1\leqslant j<n}\|q_j\|_\infty^2,
+  \qquad \delta(Q)=1-1/M(Q).
+\]
+We call $M(Q)$ the coherence of the basis. Here each $-x_j$ is assigned to $q_j$. Optimising over permutations of one list is a different problem.
 
-\section{Structured Schur realisation and numerical certification}\label{sec:algorithms}
+\begin{mainthm}\label{thm:fixed}
+For a fixed $Q$ the sharp threshold for all ordered lists is $\delta(Q)$. For $n\geqslant3$ put $d_n=\pi\gcd(n,4)/(4n)$ and $D(t)=1-1/(2\cos^2t)$. The canonical cycle basis and the best choice of phases in the real cycle eigenspaces have respective thresholds
+\[
+  \delta_n=\begin{cases}1/2,&8\mid n,\\D(d_n),&8\nmid n,\end{cases}
+  \qquad \delta_n^{(\ph)}=D(d_n).
+\]
+The phase choice improves the threshold precisely when $8\mid n$. For either basis the least entry can be found with one inverse Fourier transform and a scan of at most $n$ numbers.
+\end{mainthm}
 
-The constructive part of the SDIEP can be viewed as an inverse eigensolver with a non-negativity certificate.  Instead of starting from a matrix and computing its eigenvalues, we start from the desired eigenvalues and choose a structured orthogonal basis in which the Perron vector is fixed.  The numerical task is then to construct
-\[
-        P=Q\Lambda Q^{\top},\qquad Q^{\top}Q=I,
-        \qquad q_0=\frac{\mathbf 1}{\sqrt n},
-\]
-and to certify that the entries of $P$ are non-negative.  The following algorithm is the implementation used in the experiments of Section~\ref{sec:numerics}.
+Sections~\ref{sec:algorithms}--\ref{sec:phase} prove the threshold formulae. Sections~\ref{sec:coherence} and~\ref{sec:structure} relate the tensor structure of the Sylvester matrices to fast products and give the diagonal test and the PageRank formula. Section~\ref{sec:further} treats almost flat bases and random lists. Section~\ref{sec:numerics} compares the algorithms with dense calculations and tests them on large structured chains.
 
-\begin{alg}[Structured Schur realisation with coherence certificate]\label{alg:schur}
-Given a list $\sigma=(1,\lambda_2,\ldots,\lambda_n)$ with $\lambda_j\le0$, a structured basis family, and a numerical tolerance $\tau$:
-\begin{enumerate}[leftmargin=*,itemsep=2pt]
-\item Construct an orthogonal matrix $Q=[q_0,\ldots,q_{n-1}]$ with $q_0=\mathbf 1/\sqrt n$.
-\item Compute, or evaluate from a closed formula, the coherence
+\section{The diagonal test}\label{sec:algorithms}
+
+Put $J_n=\1\1^\top/n$ and $\Lambda=\diag(1,-x_1,\ldots,-x_{n-1})$. We write $\lambda_j=-x_j$ for $j\geqslant1$ and $\lambda_0=1$. The Schur realisation is
+\begin{equation}\label{eq:P}
+ P=Q\Lambda Q^\top=J_n-L,\qquad L=\sum_{j=1}^{n-1}x_jq_jq_j^\top.
+\end{equation}
+Since $L\1=0$, both the row and the column sums of $P$ are one.
+
+\begin{lem}\label{lem:coh}
+For every list \eqref{eq:list},
+\begin{equation}\label{eq:cohbound}
+  n p_{\min}(P)=n\min_k P_{kk}
+   =1-\max_k\sum_{j=1}^{n-1}x_j n q_j(k)^2
+   \geqslant 1-M(Q)S .
+\end{equation}
+For each $T\in[0,1]$ equality in the bound holds for some ordered list of trace $T$.
+\end{lem}
+\begin{proof}
+Since $L$ is positive semidefinite,
 \[
-        M(Q)=n\max_{1\le j\le n-1}\|q_j\|_{\infty}^2.
+ 2P_{k\ell}-P_{kk}-P_{\ell\ell}=(e_k-e_\ell)^\top L(e_k-e_\ell)\geqslant0 .
 \]
-\item Let $T=1+\sum_{j=2}^n\lambda_j$.  If $T>1-1/M(Q)$, record the analytic certificate
-\[
-        \min_{k,\ell}P_{k\ell}\ge \frac{1}{n}\bigl(1+M(Q)(T-1)\bigr)>0.
-\]
-\item Form $Y=Q\Lambda$ by diagonal scaling and then $P=YQ^{\top}$ by a dense matrix--matrix product.
-\item Report the diagnostic quantities
-\[
-\|P\mathbf 1-\mathbf 1\|_{\infty},\quad
-\|P-P^{\top}\|_{F},\quad
-\min_{k,\ell}P_{k\ell},\quad
-\max_i |\mu_i(P)-\lambda_i|,
-\]
-where the last residual compares sorted spectra.  Accept the numerical realisation if the analytic certificate holds or, in exploratory tests, if $\min_{k,\ell}P_{k\ell}\ge-\tau$.
-\end{enumerate}
+Thus a diagonal entry attains the minimum. Substitution of \eqref{eq:P} gives the formula and the bound. Take $x_j=S$ for a column attaining $M(Q)$ and set the remaining weights to zero. This yields equality.
+\end{proof}
+
+Every column has unit norm, so $M(Q)\geqslant1$. Lemma~\ref{lem:coh} proves the first assertion of Theorem~\ref{thm:fixed}, including the endpoint $T=\delta(Q)$. It also gives an inexpensive test when that sufficient condition fails.
+
+\begin{alg}\label{alg:schur}
+Given an ordered list and a prescribed basis, compute $S$ and $1-M(Q)S$. If this bound is non-negative, the sign test is complete. Otherwise evaluate $1-nL_{kk}$ for the diagonal indices and take the minimum. A negative result identifies a failed assignment and a witness on the diagonal. If the assignment is free, the construction in Section~\ref{sec:adaptive} gives another choice. Store the factors needed for products with $P$.
 \end{alg}
 
-For an explicitly stored dense basis, the diagonal scaling costs $O(n^2)$ operations and the product $YQ^{\top}$ costs $O(n^3)$ operations.  These costs are appropriate when the full transition or averaging matrix is needed.  If only products $Px$ are required, the same factorisation gives
-\[
-        Px=Q\bigl(\Lambda(Q^{\top}x)\bigr),
-\]
-so the cost is determined by fast applications of $Q$ and $Q^{\top}$: Walsh--Hadamard bases allow fast Walsh--Hadamard transforms, and the cycle bases can be applied through Fourier-type transforms after passing through the corresponding real representation.  Thus the constructions below are not merely existence proofs; they provide structured matrix generators and matrix-free linear operators with verifiable stochasticity and spectral residuals.
-
-\section{The cycle-walk basis}\label{sec:cycle}
-From now on we reindex the list as $\sigma=(\lambda_0,\lambda_1,\ldots,\lambda_{n-1})$ with $\lambda_0=1$ and $\lambda_j\in[-1,0]$ for $1\le j\le n-1$, and use the cycle eigenbasis $Q=[w_0,\dots,w_{n-1}]$ described above.
-
-\begin{lem}\label{lem:entrybound}
-Let $Q$ and $\Lam$ be as above. Then
-\begin{equation}\label{eq:entry}
-p_{kl}
-=\frac1n\!\left(1+2\sum_{j=1}^{n-1}\lambda_j\,S_j(k)\,S_j(l)\right),
-\quad
-S_j(k):=\sin\!\Big(\tfrac{2\pi kj}{n}+\tfrac{\pi}{4}\Big).
-\end{equation}
-If $\lambda_j\le 0$, writing
-\[
-c_n:=\max_{1\le j\le n-1}\ \max_{0\le k,l\le n-1} S_j(k)\,S_j(l),
-\]
-we have the bound
-\begin{equation}\label{eq:lowerbd}
-p_{kl}\ \ge\ \frac1n\Bigl(1+2c_n\sum_{j=1}^{n-1}\lambda_j\Bigr)\qquad(0 \le k, l \le n-1).
-\end{equation}
-\end{lem}
-
-\begin{proof}
-Orthogonality and $w_0=\1/\sqrt n$ give $P(\Lam)\1=\1$. Expanding $Q\Lam Q^\top$ yields \eqref{eq:entry}. Because $\lambda_j\le0$ and $S_j(k)S_j(l)\le c_n$ for each $j$, multiplying the latter inequality by $\lambda_j$ \emph{reverses} it, hence
-\(
-\sum_{j=1}^{n-1}\lambda_j S_j(k)S_j(l)\ \ge\ c_n\sum_{j=1}^{n-1}\lambda_j,
-\)
-and \eqref{eq:lowerbd} follows.
-\end{proof}
-
-\begin{lem}[Exact value of $c_n$ and the mod-$8$ mechanism]\label{lem:cn}
-Define
-\[
-\Delta_n \;:=\; \min_{m,t\in\mathbb Z}\left|\frac{2\pi m}{n}-\frac{(2t+1)\pi}{4}\right|.
-\]
-Then
-\[
-c_n=\cos^2\Delta_n
-\quad\text{and}\quad
-\Delta_n=\frac{\pi}{4n}\,\rho(n),
-\qquad
-\rho(n)=
-\begin{cases}
-0,& n\equiv0\pmod{8},\\
-1,& n\equiv1,3,5,7\pmod{8},\\
-2,& n\equiv2,6\pmod{8},\\
-4,& n\equiv4\pmod{8}.
-\end{cases}
-\]
-Moreover, the maximum in $c_n$ is attained with $k=l$.
-\end{lem}
-
-\begin{proof}
-For fixed $j$ with $\gcd(j,n)=1$, the multiset $\{2\pi kj/n+\pi/4:\ 0\le k\le n-1\}$ is a permutation of the grid $\{2\pi m/n+\pi/4:\ 0\le m\le n-1\}$. Hence
-\[
-\max_k|S_j(k)|=\max_m\Big|\sin\Big(\frac{2\pi m}{n}+\frac{\pi}{4}\Big)\Big|
-=\sin\!\Big(\frac{\pi}{2}-\Delta_n\Big)=\cos\Delta_n,
-\]
-where $\Delta_n$ is the minimal angular distance from this grid to the odd half-angles. Therefore $c_n=(\max_{j,k}|S_j(k)|)^2=\cos^2\Delta_n$, and the maximum occurs already for $k=l$ at a peak. As
-\[
-\frac{2\pi m}{n}-\frac{(2t+1)\pi}{4}=\frac{\pi}{4n}\big(8m-(2t+1)n\big)
-\]
-implies $\Delta_n=\tfrac{\pi}{4n}\min_{m,t}|\,8m-(2t+1)n\,|$. We now analyse residues of $n$ modulo $8$.
-\begin{itemize}
-\item {$n\equiv0\pmod 8$.}
-Then $(2t+1)n$ is divisible by $8$ for every $t$, so choosing $m=(2t+1)n/8$ gives the minimum $0$. Thus $\rho(n)=0$.
-
-\item {$n$ odd.}
-Here $\gcd(n,8)=1$. By Bézout's theorem, there exist integers $m,t$ with $8m-(2t+1)n=1$. Hence, the minimum positive value is $1$ and $\rho(n)=1$.
-
-\item {$n\equiv 2,6\pmod 8$.}
-Write $n=2k$ with $k$ odd. Then
-\[
-8m-(2t+1)n = 2\bigl(4m-(2t+1)k\bigr)
-\]
-is always even. Moreover $4m-(2t+1)k$ is always odd, since $4m$ is even and $(2t+1)k$ is odd, so $8m-(2t+1)n$ is never divisible by $4$. Hence the minimum positive value is at least $2$. Conversely, since $\gcd(4,k)=1$, there exist integers $m,r$ with $4m-rk=1$. Reducing modulo $2$ shows that $r$ is odd, say $r=2t+1$, and then
-\[
-8m-(2t+1)n = 2.
-\]
-Thus $\rho(n)=2$.
-
-\item {$n\equiv4\pmod 8$.}
-Write $n=4k$ with $k$ odd. Then
-\[
-8m-(2t+1)n = 4\bigl(2m-(2t+1)k\bigr)
-\]
-is always divisible by $4$. Since $2m-(2t+1)k$ is odd, it is never divisible by $2$, so $8m-(2t+1)n$ is never divisible by $8$. Hence the minimum positive value is at least $4$. Conversely, since $\gcd(2,k)=1$, there exist integers $m,r$ with $2m-rk=1$. Again $r$ must be odd, say $r=2t+1$, and then
-\[
-8m-(2t+1)n = 4.
-\]
-Thus $\rho(n)=4$.
-\end{itemize}
-\end{proof}
-
-\begin{thm}[Dimension-dependent bound for the cycle basis]\label{thm:cycle}
-With $\Delta_n$ as above, set
-\[
-\delta_n:=1-\frac{1}{2\cos^2\Delta_n}
-\ =\ \frac12-\frac12\tan^2\Delta_n.
-\]
-If $1+\sum_{j=2}^n\lambda_j>\delta_n$, then $P(\Lam)=Q\Lam Q^\top$ is symmetric and doubly stochastic. In particular $\delta_n<\tfrac12$ if and only if $8\nmid n$, whereas $\delta_n=\tfrac12$ when $8\mid n$.
-\end{thm}
-
-\begin{proof}
-By Lemma~\ref{lem:entrybound}, for every $k,l$,
-\[
-p_{kl}\ \ge\ \frac1n\Bigl(1+2c_n\sum_{j=1}^{n-1}\lambda_j\Bigr),
-\qquad c_n=\cos^2\Delta_n.
-\]
-by Lemma~\ref{lem:cn}. Hence $p_{kl}\ge0$ whenever $\sum_{j=1}^{n-1}\lambda_j>-1/(2c_n)$, i.e.,\ when
-\[
-1+\sum_{j=2}^n\lambda_j\ >\ 1-\frac{1}{2\cos^2\Delta_n}\ =\ \delta_n,
-\]
-which establishes entrywise nonnegativity under the stated hypothesis.
-
-\smallskip
-Since $Q$ is orthogonal and $\Lambda$ is (real and) diagonal (hence $\Lambda^\top=\Lambda$),
-\[
-P(\Lambda)^\top=(Q\Lambda Q^\top)^\top=(Q^\top)^\top\Lambda^\top Q^\top=Q\Lambda Q^\top=P(\Lambda),
-\]
-so $P(\Lambda)$ is symmetric.
-
-\smallskip
-Let $q_0,\dots,q_{n-1}$ be the columns of $Q$ and let $e_0=(1,0,\dots,0)^\top$. Since $q_0=\1/\sqrt n$ and $q_j\perp q_0$ for $j\ge1$,
-\[
-Q^\top\1=\big(\langle q_0,\1\rangle,\dots,\langle q_{n-1},\1\rangle\big)^\top=(\sqrt n,0,\dots,0)^\top=\sqrt n\,e_0.
-\]
-Therefore
-\[
-P(\Lambda)\,\1
-=Q\Lambda Q^\top\1
-=Q\Lambda(\sqrt n\,e_0)
-=\sqrt n\,Q(\Lambda e_0)
-=\sqrt n\,Q e_0
-=\sqrt n\,q_0
-=\sqrt n\,\frac{\1}{\sqrt n}
-=\1.
-\]
-Thus every row sum equals $1$. Finally,
-\[
-\1^\top P(\Lambda)
-=\1^\top Q\Lambda Q^\top
-=(Q^\top\1)^\top \Lambda Q^\top
-=(\sqrt n\,e_0)^\top \Lambda Q^\top
-\]
-\[
-=\sqrt n\,e_0^\top \Lambda Q^\top
-=\sqrt n\,e_0^\top Q^\top
-=(\sqrt n\,Q e_0)^\top
-=\1^\top,
-\]
-where we used that $\Lambda e_0=e_0$ because the first diagonal entry of $\Lambda$ is $\lambda_0=1$. Hence, every column sum also equals $1$.
-
-Combining the three parts shows that $P(\Lambda)$ is symmetric and doubly stochastic, whenever $1+\sum_{j=2}^n\lambda_j>\delta_n$. The stated equivalence for $\delta_n<\tfrac12$ versus $8\nmid n$ follows from Lemma~\ref{lem:cn}, which gives $c_n=\cos^2\Delta_n=1$ iff $8\mid n$.
-\end{proof}
-
-
-\begin{prop}[Sharpness for the cycle basis]\label{prop:sharp}
-Fix $n$ and choose indices realising 
-\[
-    c_n=\max_{j,k,l}S_j(k)S_j(l).
-\]
-If $\lambda_{j^{\ast}}=t<0$ and $\lambda_j=0$ for $j\ne j^{\ast}$, then
-\[
-p_{k^{\ast}k^{\ast}}=\frac1n\bigl(1+2t\,\cos^2\Delta_n\bigr),
-\]
-which is non-negative if and only if $t\ge -1/(2\cos^2\Delta_n)$, i.e.\ $1+\sum_{j=2}^n\lambda_j\ge\delta_n$. Thus Theorem~\ref{thm:cycle} is optimal for this $Q$ among conditions depending only on $\sum_{j\ge 2}\lambda_j$.
-\end{prop}
-
-\begin{rem}We see that divisibility by $8$ is the exact barrier. Indeed, by Lemma~\ref{lem:cn}, the grid $\{2\pi m/n+\pi/4\}$ hits an odd half-angle iff $8\mid n$, and then $c_n=1$ so the factor $\tfrac12$ is unavoidable for this $Q$. If $8\nmid n$, the nearest grid point sits at angular distance $\Delta_n=\pi\rho(n)/(4n)$ from $\pi/2$, giving $c_n=\cos^2\Delta_n<1$ and hence $\delta_n<1/2$.
+\begin{rem}\label{rem:fp}
+For dense $Q$, the diagonal requires $O(n^2)$ operations, whereas forming $(Q\Lambda)Q^\top$ by conventional dense multiplication takes $O(n^3)$. Formula \eqref{eq:cohbound} is exact in real arithmetic. Near zero, cancellation can make the sign of a floating-point result unreliable. The dense sampling experiment uses an absolute entry tolerance of $10^{-12}$ for comparing runs. Claims of non-negativity at the boundary follow from the proofs. For large matrices we report the scaled minimum $n p_{\min}$ so that the natural $1/n$ scale of the entries does not mask a sign error.
 \end{rem}
+
+
+
+\section{The canonical cycle basis}\label{sec:cycle}
+
+Write $\operatorname{cas} t=\cos t+\sin t$. The eigenbasis of the simple random walk on the $n$-cycle used in \cite{GK20} is the normalised discrete Hartley matrix \cite{Bracewell83}
+\begin{equation}\label{eq:cyclebasis}
+ U_n(k,j)=\frac{1}{\sqrt n}\operatorname{cas}\frac{2\pi jk}{n}
+ =\sqrt{\frac2n}\sin\left(\frac{2\pi jk}{n}+\frac{\pi}{4}\right)
+ \qquad(0\leqslant j,k<n).
+\end{equation}
+The identity $\operatorname{cas} a\operatorname{cas} b=\cos(a-b)+\sin(a+b)$ and summation over the grid give $U_n^\top U_n=I$. Symmetry gives $U_n^2=I$. If $\widehat y_j=\sum_k y_k\exp(-2\pi\mathrm{i}jk/n)$, then $U_ny=(\Re\widehat y-\Im\widehat y)/\sqrt n$ for real $y$. This formula also defines $U_1$ and $U_2$, needed in Section~\ref{sec:adaptive}.
+
+\begin{prop}\label{prop:sharp}
+For $n\geqslant3$, let $\Delta_n$ be the distance from the grid $(2\pi/n)\mathbb Z$ to $\pi/4+\pi\mathbb Z$. Then
+\[
+  M(U_n)=2\cos^2\Delta_n,\qquad
+  \Delta_n=\frac{\pi}{4n}
+  \begin{cases}
+ 0,&8\mid n,\\
+ 4,&n\equiv4\pmod8,\\
+ 2,&n\equiv2\pmod4,\\
+ 1,&n\text{ odd}.
+ \end{cases}
+\]
+The sharp threshold for this basis is $D(\Delta_n)$. A list with $\lambda_1=t\in[-1,0]$ and $\lambda_j=0$ for $j>1$ has $np_{\min}=1+2t\cos^2\Delta_n$.
+\end{prop}
+\begin{proof}
+Every angle $2\pi jk/n$ lies on the grid, and $j=1$ visits every point modulo $2\pi$. The absolute sine in \eqref{eq:cyclebasis} is largest at the grid point nearest to $\pi/4+\pi\mathbb Z$. Hence the first column after the constant one attains the stated coherence. Also
+\[
+ \frac{4n}{\pi}\Delta_n=\min_{a,b\in\mathbb Z}|8a-4nb-n|
+ =\operatorname{dist}\big(n,\gcd(8,4n)\mathbb Z\big).
+\]
+For odd $n$ the lattice is $4\mathbb Z$, giving distance one. For even $n$ it is $8\mathbb Z$, giving the other three cases. Lemma~\ref{lem:coh} completes the proof.
+\end{proof}
+
+For example, at $n=8$ a weight $x_1>1/2$ gives a negative diagonal entry. Assigning the same weight to the alternating column $j=4$ and taking the other weights zero gives $np_{\min}=1-x_1$. This illustrates why sharpness for a fixed order of the columns leaves room for Theorem~\ref{thm:main}.
 
 \section{Phase-optimised cycle bases}\label{sec:phase}
 
-The eigenbasis of the $n$-cycle graph is not unique. For each $j \in \{1, \dots, \lfloor(n-1)/2\rfloor\}$, the corresponding eigenspace $E_j$ is two-dimensional, spanned by a sine and cosine vector. The canonical basis analysed in Section~\ref{sec:cycle} represents just one choice of basis within these spaces, a~choice that, for dimensions where $8 \mid n$, leads to an unavoidable coherence peak and a bound of $\delta_n=1/2$. This section demonstrates that by rotating the basis in each eigenspace via an optimally chosen phase angle $\phi$, we can construct a new orthogonal matrix $Q^{\rm (ph)}$. This `phase-optimised` basis is designed to minimise the maximum magnitude of its entries, effectively smoothing the coherence peaks and removing the ``$8 \mid n$'' artefact entirely. More specifically, for each $j\in\{1,\dots,\lfloor(n-1)/2\rfloor\}$ the cycle eigenspace is two-dimensional,
-$E_j=\operatorname{span}\{u_j,v_j\}$ with
-\(
-u_j(k)=\sqrt{\tfrac2n}\cos(\tfrac{2\pi jk}{n}),
-\ v_j(k)=\sqrt{\tfrac2n}\sin(\tfrac{2\pi jk}{n}) .
-\)
-Any orthonormal pair in $E_j$ is of the form
+For $1\leqslant j\leqslant\lfloor(n-1)/2\rfloor$ each two-dimensional real eigenspace admits, up to signs and order, the orthonormal pair
 \[
-w^{(\phi)}_j(k)=\sqrt{\tfrac{2}{n}}\sin\!\Big(\tfrac{2\pi jk}{n}+\phi\Big),\qquad
-\tilde w^{(\phi)}_j(k)=\sqrt{\tfrac{2}{n}}\cos\!\Big(\tfrac{2\pi jk}{n}+\phi\Big),
+ w_j^{(\phi)}(k)=\sqrt{2/n}\sin(2\pi jk/n+\phi),\qquad
+ \widetilde w_j^{(\phi)}(k)=\sqrt{2/n}\cos(2\pi jk/n+\phi).
 \]
-for some phase $\phi$. When $n$ is even and $j=n/2$, the eigenspace is one-dimensional; choosing the phase so that $|\sin(\phi)|=1/\sqrt2$ yields a unit vector with $|w_{n/2}(k)|\equiv 1/\sqrt n$, hence $n\,|q_{n/2}(k)q_{n/2}(l)|\equiv 1$.
+Together with $q_0$ and, for even $n$, $k\mapsto(-1)^k/\sqrt n$, these pairs form the cycle family. At $\phi=\pi/4$ they are the columns $j,n-j$ of $U_n$. Choose a separate phase for each pair.
 
-We must control \emph{both} columns in each $E_j$ simultaneously. Write $n':=n/\gcd(j,n)$; then $\{\tfrac{2\pi jk}{n}\}$ is a translate of the grid with step $2\pi/n'$.
-
-\begin{lem}[Two-phase covering radius on a grid]\label{lem:twophase}
-Let $n':=n/\gcd(j,n)$ and set $S:=2\pi/n'$ and $L:=\pi/2$. All angles are considered reduced modulo $L$. Define
+\begin{lem}\label{lem:twophase}
+Put $a=n/\gcd(n,j)$ and $d_a=\pi\gcd(a,4)/(4a)$. Then
 \[
-\Delta^\star(n')\ :=\
-\begin{cases}
-\pi/n',     & n'\equiv 0\ (\mathrm{mod}\ 4),\\[1mm]
-\pi/(2n'),  & n'\equiv 2\ (\mathrm{mod}\ 4),\\[1mm]
-\pi/(4n'),  & n'\ \mathrm{odd}.
-\end{cases}
+ \min_{\phi\in\R}\max\{\|w_j^{(\phi)}\|_\infty,
+       \|\widetilde w_j^{(\phi)}\|_\infty\}
+  =\sqrt{2/n}\cos d_a ,
 \]
-For $w^{(\phi)}_j(k)=\sqrt{\tfrac{2}{n}}\sin(\tfrac{2\pi jk}{n}+\phi)$ and
-$\tilde w^{(\phi)}_j(k)=\sqrt{\tfrac{2}{n}}\cos(\tfrac{2\pi jk}{n}+\phi)$ one has
-\[
-\min_{\phi}\ \max\!\Big\{\,\|w^{(\phi)}_j\|_\infty,\ \|\tilde w^{(\phi)}_j\|_\infty\,\Big\}
-\ =\ \sqrt{\tfrac2n}\ \cos\big(\Delta^\star(n')\big),
-\]
-and consequently
-\[
-\min_{\phi}\ \sup_{k,l}\ n\,\max\{|w^{(\phi)}_j(k)w^{(\phi)}_j(l)|,\ |\tilde w^{(\phi)}_j(k)\tilde w^{(\phi)}_j(l)|\}
-\ =\ 2\cos^2\big(\Delta^\star(n')\big).
-\]
+and $\phi=d_a$ attains the minimum.
 \end{lem}
-
 \begin{proof}
-Let $A:=\{mL:\ m\in\mathbb Z\}$ with $L=\pi/2$. For any $x\in\mathbb R$,
-\begin{equation}\label{eq:max-sin-cos}
-\max\{|\sin x|,|\cos x|\}=\cos\big(\operatorname{dist}(x,A)\big).
-\end{equation}
-Indeed, reduce $x$ modulo $L$ to $y\in[0,L]$. Then
-\[
-|\cos x|=|\cos y|,\qquad |\sin x|=|\sin y|=|\cos(L-y)|.
-\]
-Hence $\max\{|\sin x|,|\cos x|\}=\max\{|\cos y|,|\cos(L-y)|\}=\cos\big(\min\{y,L-y\}\big)$.
-However $\min\{y,L-y\}=\operatorname{dist}(x,A)$ by construction, giving \eqref{eq:max-sin-cos}.
-
-\smallskip
-
-Fix $j$ and write $n':=n/\gcd(j,n)$. The set of phases
-\[
-\Theta_j:=\Big\{\tfrac{2\pi jk}{n}\,:\ k=0,1,\dots,n-1\Big\}
-\]
-is a union of $\gcd(j,n)$ translates of the uniform grid $\{2\pi m/n':\ m=0,\dots,n'-1\}$. Since a~translation does not affect sup norms, it suffices to study the latter uniform grid. After adding a~free phase $\phi$ and reducing modulo $L$ we obtain
-\[
-X_\phi:=\Big\{\tfrac{2\pi m}{n'}+\phi\ \bmod L:\ m=0,\dots,n'-1\Big\}\ \subset \ \mathbb R/L\mathbb Z.
-\]
-This set is a coset (translate) of the cyclic subgroup $G:=\langle \overline{S}\rangle$ of the circle $\mathbb R/L\mathbb Z$, generated by the step $\overline{S}$ which is the class of $S:=2\pi/n'$ modulo $L$.
-
-\smallskip
-
-The order $r:=|G|$ is the least positive integer such that $r\overline{S}=\overline{0}$, i.e.
-\[
-rS\in L\mathbb Z \quad\Longleftrightarrow\quad \frac{2\pi r}{n'}=\frac{\pi}{2}\,q \ \text{ for some } q\in\mathbb Z
-\quad\Longleftrightarrow\quad \frac{4r}{n'}=q\in\mathbb Z.
-\]
-Thus $r$ is the least positive integer with $n' \mid 4r$, which is
-\[
-r=\frac{n'}{\gcd(n',4)}.
-\]
-Consequently, the $r$ points of $G$ are equally spaced on the circle $\mathbb R/L\mathbb Z$ with spacing
-\begin{equation}\label{eq:seff}
-s_{\mathrm{eff}}=\frac{L}{r}=\frac{\pi}{2}\cdot\frac{\gcd(n',4)}{n'}
-=
-\begin{cases}
-2\pi/n',   & n'\equiv 0\ (\mathrm{mod}\ 4),\\[1mm]
-\pi/n',    & n'\equiv 2\ (\mathrm{mod}\ 4),\\[1mm]
-\pi/(2n'), & n'\ \text{odd}.
-\end{cases}
-\end{equation}
-
-\smallskip
-
-For a fixed translate $X_\phi=\overline{\phi}+G$, define the nearest-point distance
-\[
-d(\phi):=\min_{x\in X_\phi}\operatorname{dist}(x,\overline{0}).
-\]
-Since $X_\phi$ consists of $r$ equally spaced points with gap $s_{\mathrm{eff}}=L/r$, the circle $\mathbb R/L\mathbb Z$ is partitioned into $r$ arcs of length $s_{\mathrm{eff}}$ whose endpoints are the points of $X_\phi$. The quantity $d(\phi)$ is the distance from $\overline{0}$ to the nearest endpoint of the arc containing $\overline{0}$, so
-\[
-d(\phi)\le \frac{s_{\mathrm{eff}}}{2},
-\]
-with equality exactly when $\overline{0}$ is the midpoint of such an arc. Therefore
-\[
-\max_{\phi} d(\phi)=\frac{s_{\mathrm{eff}}}{2}.
-\]
-For instance, if $x_0\in G$ is arbitrary, choosing $\phi$ so that $\overline{\phi}+x_0=\overline{s_{\mathrm{eff}}/2}$ attains this maximum.
-
-\smallskip
-
-For any $\phi$ we have, by \eqref{eq:max-sin-cos},
-\[
-\max\Big\{\|w^{(\phi)}_j\|_\infty,\ \|\tilde w^{(\phi)}_j\|_\infty\Big\}
-=\sqrt{\tfrac{2}{n}}\ \max_{x\in X_\phi}\max\{|\sin x|,|\cos x|\}
-=\sqrt{\tfrac{2}{n}}\ \max_{x\in X_\phi}\cos\big(\operatorname{dist}(x,\overline{0})\big).
-\]
-Since $\cos$ is decreasing on $[0,\pi/2]$, the inner maximum equals $\cos(d(\phi))$. Hence
-\[
-\min_{\phi}\ \max\Big\{\|w^{(\phi)}_j\|_\infty,\ \|\tilde w^{(\phi)}_j\|_\infty\Big\}
-=\sqrt{\tfrac{2}{n}}\ \cos\!\Big(\max_{\phi} d(\phi)\Big)
-=\sqrt{\tfrac{2}{n}}\ \cos\!\Big(\frac{s_{\mathrm{eff}}}{2}\Big).
-\]
-Combining this with \eqref{eq:seff} gives the stated value $\sqrt{2/n}\,\cos(\Delta^\star(n'))$.
-
-Finally, for either column in the pair, we obtain
-\[
-\min_{\phi}\ \sup_{k,l}\ n\,|q(k)q(l)|
-\ \le\ \min_{\phi}\ n\,\|q\|_\infty^2
-\ \le\ n\cdot \Big(\sqrt{\tfrac{2}{n}}\cos(\Delta^\star(n'))\Big)^2
-=2\cos^2(\Delta^\star(n')).
-\]
-This upper bound is tight because, at a minimising shift, there is some $k$ with
-\[
-\operatorname{dist}\!\Big(\frac{2\pi jk}{n}+\phi,\ A\Big)=d(\phi)=\frac{s_{\mathrm{eff}}}{2},
-\]
-hence for one of the two vectors we have
-\[
-|q(k)|=\sqrt{\tfrac{2}{n}}\cos(\Delta^\star(n')).
-\]
-Taking $l=k$ shows that the value $2\cos^2(\Delta^\star(n'))$ is attained.
+For any $t$, the larger of $|\sin t|,|\cos t|$ equals the cosine of the distance from $t$ to $(\pi/2)\mathbb Z$. Modulo $\pi/2$ the unshifted angles form a subgroup of order $a/\gcd(a,4)$, since $2\pi r/a$ is a multiple of $\pi/2$ precisely when $a$ divides $4r$. The spacing is $2d_a$. A translate places the origin at distance at most $d_a$ from the nearest point, with equality for the shift $d_a$.
 \end{proof}
 
-
-Because $\Delta^\star(n')$ decreases with $n'$, the worst case is $\gcd(j,n)=1$, \emph{i.e.},\ $n'=n$.
-
-\begin{thm}[Phase-optimised coherence]\label{thm:phase-correct}
-There exists an orthogonal matrix $Q^{\rm (ph)}$ with first column $\1/\sqrt n$ such that
-\[
-M\big(Q^{\rm (ph)}\big)\ =\
-\begin{cases}
-2\cos^2\!\big(\dfrac{\pi}{n}\big),   & n\equiv 0\pmod{4},\\[2mm]
-2\cos^2\!\big(\dfrac{\pi}{2n}\big),  & n\equiv 2\pmod{4},\\[2mm]
-2\cos^2\!\big(\dfrac{\pi}{4n}\big),  & n\ \mathrm{odd},
-\end{cases}
-\]
-and this value is optimal within the cycle family.
-Consequently,
-\[
-\delta^{\mathrm{(ph)}}_n \;:=\;
-1-\frac{1}{ M(Q^{\rm (ph)})}
-\ =\
-\begin{cases}
-\displaystyle 1-\dfrac{1}{2\cos^2(\pi/n)},   & n\equiv 0\pmod{4},\\[2mm]
-\displaystyle 1-\dfrac{1}{2\cos^2(\pi/2n)},  & n\equiv 2\pmod{4},\\[2mm]
-\displaystyle 1-\dfrac{1}{2\cos^2(\pi/4n)},  & n\ \text{odd},
-\end{cases}
-\]
-and $0\le \delta^{\mathrm{(ph)}}_n<\tfrac12$ for every $n\ge 3$. Moreover, $\delta^{\mathrm{(ph)}}_n=\delta_n$ unless $8\mid n$, and in all cases $\delta^{\mathrm{(ph)}}_n \nearrow \tfrac12$ as $n\to\infty$.
+\begin{thm}\label{thm:phase-correct}
+The basis $Q^{(\ph)}$ with phases $\phi_j=d_{n/\gcd(n,j)}$ has least coherence in the cycle family. Its threshold is
+\begin{equation}\label{eq:phase}
+ \delta_n^{(\ph)}=1-\frac{1}{2\cos^2 d_n},
+ \qquad d_n=
+ \begin{cases}
+  \pi/n,&4\mid n,\\
+  \pi/(2n),&n\equiv2\pmod4,\\
+  \pi/(4n),&n\text{ odd}.
+ \end{cases}
+\end{equation}
 \end{thm}
-
 \begin{proof}
-To show the upper bound, for each $j\in\{1,\dots,\lfloor (n-1)/2\rfloor\}$ let us choose a phase $\phi_j$ that attains the minimum in Lemma~\ref{lem:twophase} for $n'=n/\gcd(j,n)$, and replace the canonical pair $\{u_j,v_j\}$ by $\{w_j^{(\phi_j)},\tilde w_j^{(\phi_j)}\}$. This rotation within $E_j$ preserves orthonormality and keeps the Perron column $w_0=\1/\sqrt n$ unchanged; doing this independently for each $j$ yields an orthogonal matrix $Q^{\rm (ph)}$.
-
-By Lemma~\ref{lem:twophase}, for each such $j$,
-\[
-\max\big\{\|w_j^{(\phi_j)}\|_\infty,\ \|\tilde w_j^{(\phi_j)}\|_\infty\big\}
-=\sqrt{\tfrac{2}{n}}\;\cos\!\big(\Delta^\star(n')\big),
-\]
-hence for either column in this pair we have
-\(
-n\,\|q\|_\infty^2\le 2\cos^2\!\big(\Delta^\star(n')\big).
-\)
-If $n$ is even and $j=n/2$, the one-dimensional eigenspace yields a column with constant modulus $1/\sqrt n$, so $n\,\|q\|_\infty^2=1$.
-
-Therefore
-\begin{equation}\label{eq:M-upper}
-M\big(Q^{\rm (ph)}\big)\ \le\ \max\Big\{\,\mathbf{1}_{\{2\mid n\}},\ \max_{1\le j\le \lfloor (n-1)/2\rfloor}\ 2\cos^2\!\big(\Delta^\star(n/\gcd(j,n))\big)\Big\}.
-\end{equation}
-Since $n'\mapsto \cos(\Delta^\star(n'))$ is strictly increasing in $n'$ in each congruence class of $n'\bmod 4$, the inner maximum is achieved when $n'$ is as large as possible, namely $n'=\max\{\,n/\gcd(j,n)\,\}=n$ (take any $j$ coprime to $n$). Using the explicit values for $\Delta^\star(n)$ from Lemma~\ref{lem:twophase} gives
-\[
-\max_{j}2\cos^2\!\big(\Delta^\star(n/\gcd(j,n))\big)
-=
-\begin{cases}
-2\cos^2(\pi/n), & n\equiv 0\pmod 4,\\[1mm]
-2\cos^2(\pi/2n), & n\equiv 2\pmod 4,\\[1mm]
-2\cos^2(\pi/4n), & n\ \text{odd}.
-\end{cases}
-\]
-For $n\equiv 0\pmod 4$ we have $2\cos^2(\pi/n)\ge 1$ with equality only at $n=4$; for $n\equiv 2\pmod 4$ clearly $2\cos^2(\pi/2n)>1$; for odd $n$ the $j=n/2$ column is absent. Thus the outer maximum in \eqref{eq:M-upper} equals the displayed piecewise quantity, proving
-\[
-M\big(Q^{\rm (ph)}\big)\ \le\
-\begin{cases}
-2\cos^2(\pi/n), & n\equiv 0\pmod 4,\\
-2\cos^2(\pi/2n), & n\equiv 2\pmod 4,\\
-2\cos^2(\pi/4n), & n\ \text{odd}.
-\end{cases}
-\]
-
-In order to demonstrate optimality (the lower bound), let us consider any orthogonal matrix $Q$ obtainable from the cycle basis by independent rotations within each $E_j$ (this is what we mean by “within the cycle family”). Fix $j$ and write $n'=n/\gcd(j,n)$. By Lemma~\ref{lem:twophase}, \emph{every} orthonormal pair drawn from $E_j$ satisfies
-\[
-\max\{\,n\|q\|_\infty^2 : q\in E_j,\ \|q\|_2=1\,\}\ \ge\ 2\cos^2\!\big(\Delta^\star(n')\big).
-\]
-Indeed, fix $j$ and recall that $E_j$ is the two-dimensional eigenspace
-spanned by $\{u_j,v_j\}$. By Lemma~\ref{lem:twophase}, for \emph{any}
-orthonormal pair $(u,v)$ spanning $E_j$ one has
-\[
-\max\{\|u\|_\infty,\ \|v\|_\infty\}\ \ge\ 
-\sqrt{\tfrac{2}{n}}\ \cos\!\bigl(\Delta^\star(n')\bigr),
-\qquad n':=\tfrac{n}{\gcd(j,n)}.
-\]
-Squaring and multiplying by $n$ yields
-\[
-\max\{\,n\|u\|_\infty^2,\ n\|v\|_\infty^2\,\}\ \ge\
-2\cos^2\!\bigl(\Delta^\star(n')\bigr).
-\]
-Since $u$ and $v$ are unit vectors in $E_j$, this shows the desired inequality. 
-In other words, whichever orthonormal basis of $E_j$ we pick, at least
-one vector in it has sup-norm squared of order $2\cos^2(\Delta^\star(n'))/n$.
-Thus the displayed inequality holds for \emph{every} orthonormal pair
-drawn from $E_j$. (In the special case $j=n/2$ when $n$ is even, $E_{n/2}$
-is one-dimensional, and one can choose $q$ with $|q(k)|\equiv 1/\sqrt{n}$,
-so $n\|q\|_\infty^2=1$; this agrees with
-$2\cos^2(\Delta^\star(2))=1$.)
-
-Hence
-\[
-M(Q)\ \ge\ \max\Big\{\,\mathbf{1}_{\{2\mid n\}},\ \max_{j}2\cos^2\!\big(\Delta^\star(n/\gcd(j,n))\big)\Big\}
-\]
-\[
-=\begin{cases}
-2\cos^2(\pi/n), & n\equiv 0\pmod 4,\\
-2\cos^2(\pi/2n), & n\equiv 2\pmod 4,\\
-2\cos^2(\pi/4n), & n\ \text{odd},
-\end{cases}
-\]
-where the equality follows by the same monotonicity and the presence (when $2\mid n$) of the $j=n/2$ column with value $1\le$ the right-hand side. Combining the upper and lower bounds yields the asserted equality for $M(Q^{\rm (ph)})$ and proves optimality within the cycle family.
-
-Finally, Lemma~\ref{lem:coh} with $M(Q^{\rm (ph)})$ as above gives the sufficient condition
-\[
-1+\sum_{j=2}^n\lambda_j>1-\tfrac{1}{M(Q^{\rm (ph)})},
-\]
-which is precisely the stated $\delta^{\rm (ph)}_n$.
+For every divisor $a$ of $n$, the subgroup generated by $2\pi/a$ modulo $\pi/2$ lies in that generated by $2\pi/n$. Thus $a/\gcd(a,4)\leqslant n/\gcd(n,4)$ and $d_a\geqslant d_n$. The largest of the pairwise minima in Lemma~\ref{lem:twophase} is attained at $j=1$. The alternating column, when present, contributes only $1$ to the maximum defining $M$. The pairs can be rotated independently, so the optimal coherence is $2\cos^2d_n$. Apply Lemma~\ref{lem:coh}.
 \end{proof}
 
-\begin{cor}[Uniform phase bound]\label{cor:uniform}
-As $\delta_\ast:=\sup_{n\ge3}\delta^{\mathrm{(ph)}}_n=\tfrac12$, for every $n\ge3$ and every Sule\u{\i}manova list $(1,\lambda_2,\ldots,\lambda_n)$ with $\lambda_j\le0$,
+Comparison with Proposition~\ref{prop:sharp} gives the threshold assertions of Theorem~\ref{thm:fixed}. In particular $\delta_n^{(\ph)}<1/2$ for every $n\geqslant3$, but
 \[
-\begin{aligned}
-1+\sum_{j=2}^{n}\lambda_j \;>\; \delta_\ast\ (= \tfrac12)
-\quad &\Longrightarrow\quad
-P=Q^{(\mathrm{ph})}\Lambda\big(Q^{(\mathrm{ph})}\big)^{\!\top},\\
-& P\ \text{is symmetric, doubly stochastic, and entrywise non-negative}.
-\end{aligned}
+ \delta_n^{(\ph)}=\tfrac12-\tfrac12\tan^2d_n
+                 =\tfrac12-\tfrac12d_n^2+O(n^{-4}).
 \]
+No choice of phases gives a uniform improvement below $1/2$ for all ordered lists. Selected values are given in Table~\ref{tab:phase_values_s1}.
+
+\section{Hadamard bases}\label{sec:coherence}
+
+An orthogonal $Q$ with $q_0=\1/\sqrt n$ has $M(Q)=1$ precisely when all its entries have modulus $1/\sqrt n$. Indeed, a unit column whose entries have at most this modulus attains it in every position. Then $H=\sqrt n\,Q$ is a Hadamard matrix, that is, a sign matrix satisfying $H^\top H=nI$. Conversely, row signs can always be chosen to give $H$ a constant first column.
+
+\begin{rem}\label{rem:orders}
+The necessary condition on the order is $n=1,2$ or $4\mid n$. The Hadamard conjecture asserts sufficiency \cite{HedayatWallis,Horadam}. The twelve previously outstanding orders below $2000$ have now been verified \cite{Egan}. The classical families used here are the Sylvester matrices of order $2^d$ and the Paley type~I matrices of order $q+1$ for prime powers $q\equiv3\pmod4$ \cite{Paley}.
+\end{rem}
+
+The Sylvester construction starts with the unitary Fourier matrix $F_2$ of order two. For $n=2^d$ set
+\[
+ H_2=\begin{pmatrix}1&1\\1&-1\end{pmatrix}=\sqrt2\,F_2,\qquad
+ H_n=H_2^{\otimes d},\qquad Q_n=F_2^{\otimes d}.
+\]
+Indexing the rows and columns by binary vectors in lexicographic order gives the Walsh characters \cite{Walsh}
+\begin{equation}\label{eq:characters}
+ H_n(a,k)=\chi_a(k)=(-1)^{a\cdot k},\qquad a,k\in(\mathbb Z/2\mathbb Z)^d .
+\end{equation}
+
+
+\begin{prop}\label{prop:sylvester}
+Let $d\geqslant1$, let $n=2^d$, and let $Q_n:=H_n/\sqrt n=F_2^{\otimes d}$.
+\begin{enumerate}[label={\normalfont(\roman*)}]
+\item $Q_n$ is real, symmetric and orthogonal, and $Q_n^2=I$. Its first column is $\1/\sqrt n$, and all of its entries are equal to $\pm1/\sqrt n$.
+\item The singular values of $H_n$ are all equal to $\sqrt n$. The eigenvalues of $H_n$ are $\sqrt n$ and $-\sqrt n$, each with multiplicity $n/2$. In particular $\operatorname{tr}H_n=0$ and $\det H_n=(-1)^{n/2}n^{n/2}$.
+\item $M(Q_n)=1$. More generally, $M(Q^{(1)}\otimes Q^{(2)})=M(Q^{(1)})\,M(Q^{(2)})$ for any orthogonal matrices $Q^{(i)}$ of orders at least $2$ with first columns $\1/\sqrt{n_i}$.
+\item $H_n=\prod_{i=1}^{d}\bigl(I_{2^{i-1}}\otimes H_2\otimes I_{2^{d-i}}\bigr)$, where the factors commute. Consequently $H_nx$ can be computed with $nd=n\log_2n$ additions and subtractions \textup{(}the fast Walsh--Hadamard transform\textup{)}.
+\item If $\Lambda=\operatorname{diag}(1,\mu_1)\otimes\cdots\otimes\operatorname{diag}(1,\mu_d)$ with $\mu_i\in[-1,1]$, then
+\[
+Q_n\Lambda Q_n^{\top}=\bigotimes_{i=1}^d\frac12\begin{pmatrix}1+\mu_i&1-\mu_i\\1-\mu_i&1+\mu_i\end{pmatrix},
+\]
+the transition matrix of a random walk on the hypercube $\{0,1\}^d$ whose coordinates move independently.
+\end{enumerate}
+\end{prop}
+
+\begin{proof}
+(i) The matrix $F_2=H_2/\sqrt2$ is real, symmetric and orthogonal, with $F_2^2=I$, and these properties pass to Kronecker powers by the mixed-product rule $(A\otimes B)(C\otimes D)=AC\otimes BD$. The statements about the entries and the first column follow from \eqref{eq:characters}.
+
+(ii) The eigenvalues of a Kronecker product are the products of the eigenvalues of the factors, and likewise for singular values. The eigenvalues of $F_2$ are $1$ and $-1$, so those of $F_2^{\otimes d}$ are the numbers $(-1)^{|S|}$, $S\subseteq\{1,\ldots,d\}$. Exactly half of these subsets have even cardinality. Multiplying by $\sqrt n$ gives the eigenvalues of $H_n$, and the remaining statements follow.
+
+(iii) The columns of $Q^{(1)}\otimes Q^{(2)}$ are the vectors $q^{(1)}_j\otimes q^{(2)}_{j'}$, and $\|q^{(1)}_j\otimes q^{(2)}_{j'}\|_\infty=\|q^{(1)}_j\|_\infty\|q^{(2)}_{j'}\|_\infty$. For $(j,j')\ne(0,0)$, the quantity $n_1n_2\|q^{(1)}_j\|_\infty^2\|q^{(2)}_{j'}\|_\infty^2$ is at most $M(Q^{(1)})M(Q^{(2)})$, with equality for suitable $j,j'\geqslant1$. Here we use that $n_i\|q^{(i)}_0\|_\infty^2=1\leqslant M(Q^{(i)})$. The first assertion now follows from $M(F_2)=1$, or directly from (i).
+
+(iv) The factorisation is the mixed-product rule applied to $H_2\otimes\cdots\otimes H_2$. Each factor $I_{2^{i-1}}\otimes H_2\otimes I_{2^{d-i}}$ acts by $n/2$ butterflies $(u,v)\mapsto(u+v,u-v)$, that is, by $n$ additions and subtractions.
+
+(v) This follows from the mixed-product rule and the identity $F_2\operatorname{diag}(1,\mu)F_2=\tfrac12\bigl(\begin{smallmatrix}1+\mu&1-\mu\\1-\mu&1+\mu\end{smallmatrix}\bigr)$.
+\end{proof}
+
+The factorisation in part~(iv) explains the cost of the transform used below \cite[Chapter~1]{VanLoan92}. The product spectra in part~(v) illustrate the probabilistic meaning of the tensor factors. They can have several positive eigenvalues, so this illustration goes beyond \eqref{eq:list}.
+
+\begin{cor}[Johnson and Paparella {\cite{JP16}}]\label{thm:hadamard}
+If $H$ is a Hadamard matrix of order $n$ with first column $\1$, then $Q=H/\sqrt n$ realises every list \eqref{eq:list} by a symmetric doubly stochastic matrix. Its least entry is $T/n$.
 \end{cor}
+\begin{proof}
+Every squared entry of $Q$ is $1/n$, so all diagonal entries of $P$ are $T/n$. Apply Lemma~\ref{lem:coh}.
+\end{proof}
 
-\section{A coherence criterion}\label{sec:coherence}
+This includes zero trace and every ordering of the list. For a prime $q\equiv3\pmod4$, the type~I Paley matrix used in the code has first column $\1$, first row $\1^\top$ and core $-I-(\chi(k-\ell))_{k,\ell\in\mathbb F_q}$, where $\chi$ is the quadratic character with $\chi(0)=0$. This core is circulant. Thus $Q$ and $Q^\top$ can be applied by cyclic convolution and the addition of the border terms. The dyadic formula in the next section uses the extra character structure of the Sylvester family.
 
-While the phase-optimised basis successfully removed the `$8 \mid n$' artefact, its coherence still approaches the maximum value of 2 as $n \to \infty$, preventing a uniform improvement on the $\delta < 1/2$ bound. To achieve a stronger result, we must look beyond the eigenbasis of the cycle graph. This section develops a general tool to guide this search. We first isolate the key property of the basis that governs the SDIEP bound, what we call its \emph{coherence}, a measure of the peak magnitude of its entries, and prove that a lower coherence directly implies a better bound $\delta$. Armed with this criterion, we then exhibit two families of `flat' bases, constructed from Hadamard matrices, which possess the ideal coherence of $M(Q)=1$. For dimensions where such matrices do exist, this allows us to prove the realisability of \emph{all} Sule\u{\i}manova spectra with a strictly positive trace sum.
+\section{Structure of the realising matrices and fast algorithms}\label{sec:structure}
 
-\begin{lem}[Generic coherence criterion]\label{lem:coh}
-Let $Q$ be any (real) orthogonal matrix with first column $q_0=\1/\sqrt n$. Define
+To store the full matrix requires $n^2$ real numbers. For the next two families a vector or a pair of vectors determines every entry, even for signed lists outside the class \eqref{eq:list}. In that generality the diagonal alone need no longer determine the minimum.
+
+
+\subsection{Walsh--Hadamard bases}
+For $k,\ell\in\{0,\ldots,n-1\}$, where $n=2^d$, we write $k\oplus\ell$ for the integer whose binary digits are the sums modulo $2$ of those of $k$ and $\ell$. This is the group operation of $G=(\mathbb Z/2\mathbb Z)^d$ transported to $\{0,\ldots,n-1\}$.
+
+\begin{prop}\label{prop:dyadic}
+Let $n=2^d$ with $d\geqslant1$, let $Q=H_n/\sqrt n$, and let $\Lambda=\operatorname{diag}(\lambda_0,\ldots,\lambda_{n-1})$ with $\lambda_0=1$, the eigenvalues being listed in the order of the columns of $Q$. Set $f:=\frac1nH_n\lambda\in\R^n$. Then
 \[
-M(Q):=\sup_{1\le j\le n-1}\ \sup_{0\le k,l\le n-1}\ n\,|q_j(k)q_j(l)|
-\ =\ n\max_{1\le j\le n-1}\|q_j\|_\infty^2.
+P_{k\ell}=f(k\oplus\ell)\qquad(0\leqslant k,\ell\leqslant n-1),
 \]
-If $1+\sum_{j=2}^n\lambda_j>1-\tfrac1{M(Q)}$ and $\lambda_j\le0$, then $P(\Lam)=Q\Lam Q^\top$ is \emph{symmetric, doubly stochastic, and entrywise non-negative}.
-\end{lem}
-
+that is, $P$ is a dyadic convolution matrix. Consequently $\min_{k,\ell}P_{k\ell}=\min_m f(m)$, and both this minimum and any product $Px=\frac1nH_n\bigl(\Lambda(H_nx)\bigr)$ are computed by at most two fast Walsh--Hadamard transforms, that is, in $O(n\log n)$ operations.
+\end{prop}
 
 \begin{proof}
-As in Lemma~\ref{lem:entrybound}, $P(\Lam)\1=\1$ and
-\[
-p_{kl}=\frac1n\Bigl(1+\sum_{j=1}^{n-1}\lambda_j\,n\,q_j(k)q_j(l)\Bigr)
-\ \ge\ \frac1n\Bigl(1+M(Q)\sum_{j=1}^{n-1}\lambda_j\Bigr)
-\]
-since $\lambda_j\le0$ and $n\,q_j(k)q_j(l)\le M(Q)$.
+By \eqref{eq:characters}, $P_{k\ell}=\frac1n\sum_{a}\lambda_a\chi_a(k)\chi_a(\ell)=\frac1n\sum_a\lambda_a\chi_a(k\oplus\ell)=f(k\oplus\ell)$, because the characters are multiplicative. As $(k,\ell)$ ranges over all pairs, $k\oplus\ell$ ranges over all of $\{0,\ldots,n-1\}$. The remaining statements follow from Proposition~\ref{prop:sylvester}(iv).
 \end{proof}
 
-The cycle basis is the standard Fourier basis for the cyclic group $\mathbb{Z}_n$. To achieve the minimal coherence $M=1$ with a real orthogonal basis, we turn instead to the elementary abelian $2$-group. General finite abelian $2$-groups may have complex characters; the real $\{\pm1\}$ character table used below is the one for the exponent-two group $G=(\mathbb{Z}/2\mathbb{Z})^d$. Its elements are binary vectors $\mathbf{x}=(x_1,\dots,x_d)$, and the group operation is vector addition modulo $2$ (bitwise XOR).
+\subsection{The cycle family}
+Let $R$ denote the reversal permutation matrix, $(Rx)_\ell=x_{-\ell\bmod n}$, and recall that an $n\times n$ matrix $C$ is \emph{circulant} if $C_{k\ell}$ depends only on $k-\ell$ modulo $n$. Every circulant is diagonalised by the discrete Fourier transform.
 
-The natural analogue of the Fourier basis on this group is the basis of its \emph{real characters}. For each indexing vector $\mathbf{a}\in G$, there is a corresponding character $\chi_{\mathbf{a}}:G\to\{\pm1\}$ defined by the dot product:
+\begin{prop}\label{prop:circulant}
+Let $Q$ belong to the cycle family with phases $\phi_j$ and eigenvalue $1$ on $q_0$, and suppose that the eigenvalues $\alpha_j$ and $\beta_j$ are placed on the columns $w_j^{(\phi_j)}$ and $\tilde w_j^{(\phi_j)}$, respectively \textup{(}$1\leqslant j\leqslant m:=\lfloor(n-1)/2\rfloor$\textup{)}, and, when $n$ is even, the eigenvalue $\gamma$ on the column $k\mapsto(-1)^k/\sqrt n$. Define, for $s\in\mathbb Z/n\mathbb Z$,
+\begin{align*}
+c(s)&:=\frac1n\Bigl(1+\sum_{j=1}^m(\alpha_j+\beta_j)\cos\frac{2\pi js}{n}+\gamma(-1)^s\Bigr),\\
+h(s)&:=\frac1n\sum_{j=1}^m(\beta_j-\alpha_j)\cos\Bigl(\frac{2\pi js}{n}+2\phi_j\Bigr),
+\end{align*}
+where the last term of $c(s)$ is omitted if $n$ is odd. Then
 \[
-\chi_{\mathbf{a}}(\mathbf{x}) = (-1)^{\mathbf{a}\cdot\mathbf{x}} = (-1)^{\sum_{i=1}^d a_i x_i}.
+P_{k\ell}=c(k-\ell)+h(k+\ell)\qquad(0\leqslant k,\ell\leqslant n-1),
 \]
-The \emph{Sylvester} (or \emph{Walsh--Hadamard}) matrix $H_n$ is constructed by indexing its rows and columns by the elements of $G$ (typically in lexicographical order) and setting the entry at row $\mathbf{a}$ and column $\mathbf{x}$ to be $\chi_{\mathbf{a}}(\mathbf{x})$.
-\
-
-\begin{rem}[Hadamard matrix orders]
-It is a classical open problem, known as the \emph{Hadamard conjecture}, that Hadamard matrices exist for every order $n$ equal to $1$, $2$, or a multiple of $4$ \cite{HedayatWallis}. Therefore, a Walsh--Hadamard matrix of order $3$ does not exist.
-\end{rem}
-
-A simple recursive construction, known as the Sylvester construction, generates these matrices for all orders $n=2^d$:
+that is, $P=C+HR$, where $C$ and $H$ are the circulants with first columns $c$ and $h$. Moreover,
+$\min_{k,\ell}P_{k\ell}=\min c+\min h$ if $n$ is odd, and
 \[
-H_1 = \begin{pmatrix} 1 \end{pmatrix}, \quad H_2 = \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}, \quad H_{2n} = \begin{pmatrix} H_n & H_n \\ H_n & -H_n \end{pmatrix}.
+\min_{k,\ell}P_{k\ell}=\min\Bigl\{\min_{s\text{ even}}c(s)+\min_{s\text{ even}}h(s),\ \min_{s\text{ odd}}c(s)+\min_{s\text{ odd}}h(s)\Bigr\}
 \]
-For example, the matrix for $n=4=2^2$ is constructed as follows:
+if $n$ is even.
+The vectors $c$ and $h$, the minimum entry, and any product $Px$ are computed by a fixed number of fast Fourier transforms of length $n$, that is, in $O(n\log n)$ operations.
+\end{prop}
+
+\begin{proof}
+Write $a=2\pi jk/n$ and $b=2\pi j\ell/n$. The identities
+\begin{align*}
+\sin(a+\phi)\sin(b+\phi)&=\tfrac12\bigl(\cos(a-b)-\cos(a+b+2\phi)\bigr),\\
+\cos(a+\phi)\cos(b+\phi)&=\tfrac12\bigl(\cos(a-b)+\cos(a+b+2\phi)\bigr)
+\end{align*}
+show that the contribution of the pair $\{w_j^{(\phi_j)},\tilde w_j^{(\phi_j)}\}$ to $P_{k\ell}$ is
 \[
-H_4 = \begin{pmatrix} H_2 & H_2 \\ H_2 & -H_2 \end{pmatrix} = 
-\left(\begin{array}{cc|cc}
-1 & 1 & 1 & 1 \\
-1 & -1 & 1 & -1 \\\hline
-1 & 1 & -1 & -1 \\
-1 & -1 & -1 & 1
-\end{array}\right).
+\frac1n\Bigl((\alpha_j+\beta_j)\cos\frac{2\pi j(k-\ell)}{n}+(\beta_j-\alpha_j)\cos\Bigl(\frac{2\pi j(k+\ell)}{n}+2\phi_j\Bigr)\Bigr).
 \]
-By construction, the entries of $H_n$ are all $\pm 1$ and its columns are orthogonal. When normalised to $Q = H_n/\sqrt{n}$, we obtain an orthogonal matrix whose entries are all $\pm 1/\sqrt{n}$. This ``flat'' structure gives a coherence of $M(Q)=1$, providing a powerful tool for the SDIEP as formalised in the following theorem.
+The Perron column contributes $1/n$, and, for even $n$, the column $(-1)^k/\sqrt n$ contributes $\gamma(-1)^{k-\ell}/n$. This proves the formula for $P_{k\ell}$, and $(HR)_{k\ell}=h(k+\ell)$ by the definition of $R$.
 
-\begin{thm}[Walsh--Hadamard bases from elementary abelian $2$-groups]\label{thm:hypercube}
-If $n=2^d$, let $H_n$ be the Sylvester (Walsh--Hadamard) matrix of order $n$. After sign/permutation normalisation, $Q=H_n/\sqrt n$ is orthogonal with first column $\1/\sqrt n$ and entries $\pm 1/\sqrt n$, hence $M(Q)=1$. Therefore, for \emph{every} Sule\u{\i}manova spectrum with $1+\sum_{j=2}^n\lambda_j>0$, the matrix $Q\Lam Q^\top$ is symmetric and doubly stochastic.
-\end{thm}
-
-\begin{thm}[Hadamard orders via Paley-type constructions]\label{thm:hadamard}
-Whenever a (real) Hadamard matrix $H$ of order $n$ exists with first column $\1$, taking $Q=H/\sqrt n$ yields $M(Q)=1$. Hence every Sule\u{\i}manova spectrum with $1+\sum_{j=2}^n\lambda_j>0$ is realised by a symmetric doubly stochastic matrix via $Q\Lam Q^\top$.
-\end{thm}
-
-\begin{proof}[Proof of Theorems \ref{thm:hypercube} and \ref{thm:hadamard} (combined)]
-Let $H$ be a real Hadamard matrix of order $n$. By multiplying columns by $\pm1$ and permuting them (operations preserving the Hadamard property), normalise so that the first column is $\1$. Set $Q:=H/\sqrt n$. Then $Q$ is real orthogonal, its first column is $q_0=\1/\sqrt n$, and all entries satisfy $q_j(k)\in\{\pm 1/\sqrt n\}$.
-
-Hence $M(Q)=\sup_{j\ge1,k,l}n|q_j(k)q_j(l)|=1$. By Lemma~\ref{lem:coh}, whenever $1+\sum_{j=2}^n\lambda_j>1-\tfrac1{M(Q)}=0$ and $\lambda_j\le 0$, the matrix $P(\Lambda)=Q\Lambda Q^\top$ is entrywise nonnegative. Symmetry is immediate, and
-\[
-P(\Lambda)\,\1=Q\Lambda Q^\top\1=Q\Lambda(\sqrt n\,e_0)=\sqrt n\,Qe_0=\1
-\]
-so $P(\Lambda)$ is doubly stochastic. The Walsh--Hadamard case corresponds to $n=2^d$; Paley-type constructions and other Hadamard orders give further instances.
+The map $(k,\ell)\mapsto(k-\ell,k+\ell)$ on $(\mathbb Z/n\mathbb Z)^2$ is a bijection if $n$ is odd. If $n$ is even, its image is the set of pairs $(s,s')$ with $s\equiv s'\pmod 2$. Indeed, if integer representatives $s,s'$ have the same parity, their half-sum and half-difference give a preimage. This gives the formula for the minimum. Finally, $c$ and $h$ are real parts of inverse discrete Fourier transforms of explicit coefficient vectors, and $Px=c\ast x+h\ast Rx$, where $\ast$ denotes cyclic convolution.
 \end{proof}
 
-\begin{rem}If $M(Q)=1$ (Hadamard orders) and $T:=1+\sum_{j=2}^n\lambda_j>\varepsilon>0$, then
-$p_{k\ell}\ge T/n$ analytically. In floating point arithmetic with unit roundoff $u$,
-a conservative acceptance test is $\min_{k,\ell}P_{k\ell}\ge -(cu)$ for a modest constant $c$
-depending on $n$ and the BLAS implementation (we used $c=10^{-12}$ in Section~\ref{sec:numerics}).
-\end{rem}
+In the canonical ordering, $\alpha_j=\lambda_j$ and $\beta_j=\lambda_{n-j}$. Thus $h(s)=n^{-1}\sum_{j=1}^{n-1}\lambda_j\sin(2\pi js/n)$. The code for the phase-optimised basis uses adjacent sine and cosine columns and places the alternating column last. To compare the bases with the same frequency assignments one must permute the eigenvalues accordingly.
 
+\begin{cor}\label{cor:fastmin}
+For \eqref{eq:list} in the cycle family,
+\[
+ p_{\min}(P)=c(0)+\min_{0\leqslant k<n} h(2k\bmod n).
+\]
+The computation requires $O(n)$ storage and $O(n\log n)$ operations. In a Hadamard basis the minimum alone costs $O(n)$ operations from the list.
+\end{cor}
+\begin{proof}
+Set $\ell=k$ in Proposition~\ref{prop:circulant} and apply Lemma~\ref{lem:coh}. The sum for $c(0)$ costs $O(n)$. To compute $h$, place $(\beta_j-\alpha_j)e^{2\mathrm{i}\phi_j}/2$ at frequency $j$ and its complex conjugate at $n-j$, with zero elsewhere. A single inverse transform with normalisation $1/n$ produces $h$. The even indices suffice for even $n$. The Hadamard assertion follows from Corollary~\ref{thm:hadamard}.
+\end{proof}
+This proves the remaining assertion of Theorem~\ref{thm:fixed}. In a product with $P$ one can also use $\widehat{Ry}=\overline{\widehat y}$ for real $y$. With the multipliers cached, one forward and one inverse real transform suffice.
+
+\subsection{Teleportation and the PageRank iteration}\label{subsec:pagerank}
+We use column probability vectors. For a stochastic $P$ and a probability vector $v$, the Google matrix and the associated iteration are
+\begin{equation}\label{eq:pagerank}
+ G_v(c)=cP+(1-c)v\1^\top,\qquad
+ y^{(k+1)}=cPy^{(k)}+(1-c)v,\qquad 0<c<1 .
+\end{equation}
+In this subsection $c$ denotes the damping factor and $1-c$ the probability of teleportation \cite{BrinPage98,SC05,CS10}. In the row convention of Cicone and Serra-Capizzano \cite{CS10} the matrix is transposed. We separate the case of personalisation from a related way of enforcing non-negativity by uniform damping.
+
+\begin{prop}\label{prop:teleport}
+Let $P$ be given by \eqref{eq:P} for a list \eqref{eq:list}, and put $\rho=\max_j x_j$.
+\begin{enumerate}
+\item For $0\leqslant c\leqslant1$, uniform damping gives $G(c)=cP+(1-c)J_n$ with the same eigenbasis and spectrum $(1,-cx_1,\ldots,-cx_{n-1})$. Its trace is $1-cS$, and
+\begin{equation}\label{eq:repair}
+ n p_{\min}(G(c))=1-c+c\,n p_{\min}(P)\geqslant1-cM(Q)S .
+\end{equation}
+In particular $cM(Q)S\leqslant1$ suffices for double stochasticity even when $P$ has negative entries.
+\item Suppose $P$ is entrywise non-negative. For every $v$ as in \eqref{eq:pagerank}, $G_v(c)$ has the same eigenvalues as $G(c)$. For $0<c<1$ the eigenvalue $1$ is algebraically simple and strictly dominant. The stationary probability vector is
+\begin{equation}\label{eq:direct}
+ y^*=Q\diag\left(1,\frac{1-c}{1+cx_1},\ldots,\frac{1-c}{1+cx_{n-1}}\right)Q^\top v .
+\end{equation}
+For every initial probability vector,
+\begin{equation}\label{eq:error}
+ \|y^{(k)}-y^*\|_2\leqslant(c\rho)^k\|y^{(0)}-y^*\|_2 .
+\end{equation}
+At $c=1$, if $\rho<1$, the iteration converges to $\1/n$ and \eqref{eq:error} holds with that limit.
+\end{enumerate}
+\end{prop}
+\begin{proof}
+Since $J_n=q_0q_0^\top$, uniform damping scales the restriction to $\1^\perp$ by $c$. The minimum identity follows by adding the same constant to every scaled entry. For general $v$, the matrix of $G_v(c)$ in the basis $Q$ has block form
+\[
+ \begin{pmatrix}
+ 1&0\\ (1-c)\sqrt n\,Q_\perp^\top v&-c\diag(x_1,\ldots,x_{n-1})
+ \end{pmatrix},\qquad Q_\perp=[q_1,\ldots,q_{n-1}].
+\]
+Since $\rho\leqslant S\leqslant1$, the spectral assertions follow. For $c<1$, the fixed point is $(1-c)(I-cP)^{-1}v$, giving \eqref{eq:direct}. Its Neumann series has non-negative terms and unit total mass. Each error belongs to $\1^\perp$, where $cP$ has norm $c\rho$. This proves \eqref{eq:error}. The same argument applies at $c=1$ after subtracting the mean.
+\end{proof}
+
+Only uniform personalisation preserves the orthogonal diagonalisation for $c<1$. For a general $v$, formula \eqref{eq:direct} uses the eigenvectors of $P$ to evaluate a rational function of $P$. It gives a direct solver as well as a reference for the iteration. For $\rho=1$, the case $c=1$ may oscillate. If $T>0$, then $\rho<1$ already. Damping a signed candidate in \eqref{eq:repair} changes the prescribed spectrum and solves a different inverse problem.
+
+
+
+\section{Choosing the basis from the spectrum}\label{sec:adaptive}
+
+In even order the mean diagonal $T/n$ is an upper bound on the least entry of any realisation. We attain it without assuming the existence of a Hadamard matrix. Reams \cite{Reams} treated, in particular, the even trace-zero case with at most two non-zero non-Perron eigenvalues. Our construction uses a second orthogonal basis to compensate for the variation of the diagonal in a Hartley basis.
+
+\subsection{Splitting the spectrum}
+Let $n=2m$ and reorder the weights so that $x_1\geqslant\cdots\geqslant x_{2m-1}\geqslant0$. Form
+\begin{equation}\label{eq:split}
+ a=(0,x_2,x_4,\ldots,x_{2m-2}),\qquad
+ w=(x_1,x_3,\ldots,x_{2m-1}),\qquad A=U_m\diag(a)U_m^\top .
+\end{equation}
+The entries of $w$ are in decreasing order. For $b\in\R^m$ we write $b\prec w$ if the totals agree and $\sum_{i\in I}b_i\leqslant\sum_{j=1}^{|I|}w_j$ for every subset $I$ of the coordinates.
+
+\begin{lem}\label{lem:maj}
+The vector $b=(S/m)\1-\diag A$ satisfies $b\prec w$. This remains true with $U_m$ replaced by any orthogonal matrix whose first column is $\1/\sqrt m$ and whose entries have modulus at most $\sqrt{2/m}$.
+\end{lem}
+\begin{proof}
+The trace gives $\sum_i b_i=S-\tr A=\sum_j w_j$. Fix a subset $I$. Both sides of the required inequality depend linearly on $x$ on the cone of decreasing non-negative vectors. Writing $x_{2m}=0$, we have
+\[
+ x=\sum_{r=1}^{2m-1}(x_r-x_{r+1})(\underbrace{1,\ldots,1}_r,0,\ldots,0).
+\]
+It suffices to check these step vectors, without imposing the normalisation $S\leqslant1$.
+
+For a step of length $r$, put $h=\lfloor r/2\rfloor$. The matrix $A$ is a projection onto $h$ nonconstant columns. Each diagonal entry is at most $2h/m$. Summing instead over the $m-1-h$ omitted nonconstant columns gives
+\[
+ \frac{r}{m}-1\ \leqslant\ \frac{2h+1}{m}-1
+   =1-\frac1m-\frac{2(m-1-h)}m
+   \ \leqslant\ A_{ii}\ \leqslant\ \frac{2h}{m}\ \leqslant\ \frac rm .
+\]
+Thus $0\leqslant b_i\leqslant1$. The vector $w$ consists of $\lceil r/2\rceil$ ones followed by zeroes. Since the totals agree, $\sum_{i\in I}b_i\leqslant\min\{|I|,\lceil r/2\rceil\}$, as desired.
+\end{proof}
+
+\subsection{The construction and its sharpness}
+\begin{proof}[Proof of Theorem~\ref{thm:main}, existence and optimality]
+By Lemma~\ref{lem:maj} and the real Schur--Horn theorem \cite{Horn54}, there is an orthogonal $V$ such that $B=V\diag(w)V^\top$ has diagonal $b$. Set
+\begin{equation}\label{eq:even}
+ L=\frac12\begin{pmatrix}A+B&A-B\\ A-B&A+B\end{pmatrix},
+ \qquad P=J_{2m}-L .
+\end{equation}
+On the two orthogonal subspaces $\{(u,u):u\in\R^m\}$ and $\{(u,-u):u\in\R^m\}$, the matrix $L$ acts as $A$ and $B$, respectively. It is positive semidefinite with eigenvalues $0,x_1,\ldots,x_{2m-1}$, and $L\1=0$ since $A\1=0$. Consequently $P$ has the required spectrum and unit row sums. Every diagonal entry of $L$ equals $S/(2m)$. By Lemma~\ref{lem:coh}, $p_{\min}(P)=T/(2m)$, which is optimal by the mean diagonal bound. For $m=1$ the construction simply takes $A=[0]$ and $B=[x_1]$.
+
+Now suppose $n$ is odd and put $p=n-1$. Reserve a smallest weight $z$ and apply the even construction to the other $p-1$ weights, with total $S-z$. Denote the resulting positive semidefinite matrix by $L_p$. Define
+\begin{equation}\label{eq:odd}
+ q=\frac{(1,\ldots,1,-p)^\top}{\sqrt{pn}},\qquad
+ L=\begin{pmatrix}L_p&0\\0&0\end{pmatrix}+zqq^\top,\qquad P=J_n-L .
+\end{equation}
+The vector $q$ is a unit vector orthogonal to $\1$ and to the nonconstant eigenvectors from the first $p$ coordinates, extended by zero. This supplies the missing eigenvalue. The diagonal of $P$ is
+\[
+ P_{ii}=\frac1n-\frac{S-z}{p}-\frac{z}{pn}
+       =\frac{1+z}{n}-\frac{S}{p}\quad (i\leqslant p),\qquad
+ P_{nn}=\frac{1-pz}{n},
+\]
+using indices $1,\ldots,n$. The last entry exceeds each of the others by $S/p-z\geqslant0$. The diagonal test gives \eqref{eq:adaptive}.
+
+To see sharpness for fixed $T,z$, take $r=S-(p-1)z\geqslant z$ and the list $(1,-r,-z,\ldots,-z)$. Every symmetric matrix with these eigenvalues and unit row sums has the form
+\[
+ (1+z)J_n-zI-(r-z)uu^\top,\qquad u\perp\1,\quad \|u\|_2=1 .
+\]
+The positive and negative parts of $u$ have the same $\ell_1$-norm. One part has at most $p/2$ non-zero coordinates, whence
+\[
+ 1\leqslant\|u\|_\infty\|u\|_1\leqslant p\|u\|_\infty^2 .
+\]
+The least diagonal entry is therefore at most $(1+z)/n-z-(r-z)/p=(1+z)/n-S/p$. This proves optimality. Putting $z=0$ recovers the odd-order obstruction of \cite{Sarkhoni25}. It proves necessity of $T\geqslant1/n$ for a guarantee based only on the trace. Sufficiency follows from \eqref{eq:adaptive}.
+\end{proof}
+
+For example, the list $(1,-1/2,-1/2,0,0)$ lies below the odd-order trace bound. It is realised by putting the two equal weights on one sine--cosine pair of the $5$-cycle. The diagonal vanishes identically, so Lemma~\ref{lem:coh} applies. Thus a test based only on $T$ and $z$ cannot classify all individual lists.
+
+\subsection{A matrix-free implementation}\label{subsec:rotation}
+For completeness we detail the real plane rotations in the Schur--Horn step \cite{ChanLi83}. In \eqref{eq:split} the identity $\operatorname{cas}^2t=1+\sin(2t)$ gives
+\[
+ m A_{kk}=\sum_j a_j-\Im\widehat a_{\,2k\bmod m},\qquad 0\leqslant k<m .
+\]
+Thus one real fast Fourier transform (FFT) gives all the targets $b_i$. Sort them in decreasing order, saving the permutation.
+
+\begin{alg}\label{alg:rotation}
+Start with the diagonal matrix of the sorted values $w$. At each stage let $d$ be the largest remaining target and $u_1\geqslant\cdots\geqslant u_s$ the diagonal of the active compression in decreasing order.
+\begin{enumerate}
+\item If $d=u_j$, output that coordinate and remove it from the active set.
+\item Otherwise take adjacent values $u_k>d>u_{k+1}$. On those two coordinates apply the orthogonal similarity with left factor
+\[
+ R=\begin{pmatrix}\sqrt t&\sqrt{1-t}\\-\sqrt{1-t}&\sqrt t\end{pmatrix},
+ \qquad t=\frac{d-u_{k+1}}{u_k-u_{k+1}} .
+\]
+Record the rotation and output the first coordinate. Replace the pair in the active set by $u_k+u_{k+1}-d$.
+\item Continue until the last coordinate, then undo the sorting of the targets by a row permutation of the orthogonal factor.
+\end{enumerate}
+\end{alg}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
+Majorisation places $d$ between $u_1$ and $u_s$. For a strict bracket the remaining compression is again diagonal, because the only new off-diagonal entries in the active block touch the coordinate just removed. The residual lies between the two neighbours. For a prefix length $j<k$, the sum of the $j$ largest remaining targets is at most the sum of the $j$ largest old targets. This in turn is at most $\sum_{i=1}^j u_i$, which is unchanged. For $j\geqslant k$, subtract $d$ from the two old prefix sums of length $j+1$. The same argument applies when removing an exact match at position $k$. The totals still agree. Induction proves that the algorithm produces $B$ with the required diagonal, including for repeated eigenvalues.
+
+After sorting, keep the active values above or equal to the current target in a stack, with the smallest on top. Pass through the remaining decreasing sequence until the first value below the target. Pop the top element. A rotation, when needed, leaves its residual at the head of the remaining sequence. Since the targets decrease, all unused stack entries remain eligible and the residual is no larger than the popped value. Each coordinate enters and leaves the stack at most once. Hence this stage takes $O(m)$ operations and stores at most $m-1$ rotations and one permutation.
+
+Applying $B$ uses these rotations in reverse transposed order, a diagonal multiplication and the forward rotations, with the corresponding permutations. Applying $A$ uses two Hartley transforms. Formula \eqref{eq:even} requires the sum and difference of the two vector halves, and \eqref{eq:odd} adds only a rank-one operation. This proves the claimed time and storage bounds including sorting and setup.
+\end{proof}
 
 \begin{rem}
-(i) The result requires the \emph{strict} condition $1+\sum\lambda_j>0$. Our lower bound on the matrix entries is $p_{kl}\ge \tfrac{1}{n}(1+\sum\lambda_j)$, which guarantees positivity under the strict inequality. The boundary case $1+\sum\lambda_j=0$ is not guaranteed to be realisable and is known to fail for certain spectra (e.g., $(1,0,\dots,0,-1)$ in odd dimensions).
-
-(ii) Our use of Hadamard bases provides a constructive proof for \emph{all} (not necessarily sorted) Sule\u{\i}manova lists in these dimensions, provided the trace sum is positive. This complements results such as that of Johnson and Paparella \cite{JP16}, which establish existence for \emph{normalised} (sorted) Sule\u{\i}manova lists.
+The matrix in \eqref{eq:even} commutes with the interchange of its two halves. In \eqref{eq:odd} the same permutation on the first $p$ coordinates fixes the extra coordinate. A simultaneous permutation of rows and columns therefore makes the realisation invariant under reversal of both indices. This gives the additional symmetry in \cite[Corollary~6.5]{JP16} throughout the range of Theorem~\ref{thm:main}.
 \end{rem}
 
-\section{Further remarks and extensions}
 
-\subsection*{Asymptotics (large \texorpdfstring{$n$}{n})}
-For small angles, $\cos^2\theta=1-\theta^2+O(\theta^4)$, hence
+
+\section{Fixed bases beyond the worst case}\label{sec:further}
+
+\subsection{An almost flat basis with a prescribed column}
+Theorem~\ref{thm:main} allows the eigenbasis to depend on the weights. One can also obtain a bound strictly below $1/2$ uniformly in the dimension with a single basis for each order. The following argument converts the flat orthogonal matrices of Alexeev, Jasper and Mixon \cite{AJM} into bases having the required first column.
+
+\begin{prop}\label{prop:flat}
+For each $n\geqslant2$ there is an orthogonal matrix $Q$ with first column $\1/\sqrt n$ such that $M(Q)=1+o(1)$ as $n\to\infty$. The matrices can be chosen so that $\sup_{n\geqslant2}M(Q)<2$.
+\end{prop}
+\begin{proof}
+By \cite[Section~2]{AJM}, there are real orthogonal matrices with entries bounded in modulus by $a/\sqrt n$, where $a=a_n\to1$. Change row signs so that the first column $u$ is non-negative. Put $e=\1/\sqrt n$ and $s=e^\top u$. Since $0\leqslant u\leqslant ae$ coordinatewise, $1=u^\top u\leqslant as$. The orthogonal involution
 \[
-1-\frac{1}{2\cos^2\theta}\ =\ \frac12\ -\ \frac{\theta^2}{2}\ +\ O(\theta^4).
+ W=-I+\frac{(u+e)(u+e)^\top}{1+s}
 \]
-For the canonical cycle basis, $\theta=\Delta_n=\frac{\pi}{4n}\rho(n)$ (Lemma~\ref{lem:cn}), so
+sends $u$ to $e$. For every other column $v$,
 \[
-\delta_n\ =\
-\begin{cases}
-\displaystyle \frac12, & n\equiv 0\pmod{8},\\[1mm]
-\displaystyle \frac12 - \frac{\pi^2}{32n^2}\rho(n)^2\ +\ O(n^{-4}), & n\not\equiv 0\pmod{8}.
-\end{cases}
+ |e^\top v|=|(e-u/a)^\top v|
+ \leqslant \frac a{\sqrt n}\|e-u/a\|_1=a-s .
 \]
-Explicitly: $\delta_n=\frac12-\frac{\pi^2}{2n^2}+O(n^{-4})$ for $n\equiv 4\pmod{8}$; $\delta_n=\frac12-\frac{\pi^2}{8n^2}+O(n^{-4})$ for $n\equiv 2,6\pmod{8}$; and $\delta_n=\frac12-\frac{\pi^2}{32n^2}+O(n^{-4})$ for odd $n$. For the phase-optimised basis (Theorem~\ref{thm:phase-correct}),
+Consequently $\sqrt n\|Wv\|_\infty\leqslant a+(a+1)(a-s)/(1+s)\leqslant a^2+a-1$, where the last inequality uses $s\geqslant1/a$. Left multiplication by $W$ proves the asymptotic assertion. For the finitely many remaining orders use Theorem~\ref{thm:phase-correct} and $F_2$.
+\end{proof}
+The correction costs $O(n)$ operations per vector. The argument gives no corresponding bound on the cost of applying the original orthogonal matrix.
+
+\subsection{Random spectra}
+The worst assignment in Lemma~\ref{lem:coh} concentrates all the weight on one column. The next estimate quantifies the difference between this case and a uniformly sampled point of the simplex.
+
+\begin{prop}\label{prop:random}
+Let $M(Q)\leqslant2$, let $0\leqslant T<1$ and put $x_j=(1-T)X_j$ with $(X_j)_{j=1}^{n-1}$ distributed according to the symmetric Dirichlet law with parameter $\alpha>0$. For $0<u<1$,
+\begin{equation}\label{eq:tail}
+ \Pr\{n p_{\min}(P)\leqslant T-(1-T)u\}
+ \leqslant n(1-u^2)^{\alpha(n-1)/2}.
+\end{equation}
+In particular, for fixed $T>0$ and $\alpha>0$, the success probability tends to one as $n\to\infty$.
+\end{prop}
+\begin{proof}
+For a fixed row $k$ write $a_j=nq_j(k)^2-1$. Then $|a_j|\leqslant1$ and $\sum_{j=1}^{n-1}a_j=0$ by orthogonality. We have $nP_{kk}=T-(1-T)\sum_j a_jX_j$. Represent $X_j=Y_j/\sum_iY_i$ with independent gamma variables of shape $\alpha$ and rate one. With $t=u/(1-u^2)$, the exponential Markov inequality gives
 \[
-\delta_n^{\rm (ph)}=
-\begin{cases}
-\displaystyle \frac12-\frac{\pi^2}{2n^2}+O(n^{-4}),   & n\equiv 0\pmod{4},\\[2mm]
-\displaystyle \frac12-\frac{\pi^2}{8n^2}+O(n^{-4}),  & n\equiv 2\pmod{4},\\[2mm]
-\displaystyle \frac12-\frac{\pi^2}{32n^2}+O(n^{-4}), & n\ \text{odd}.
-\end{cases}
+ \Pr\left\{\sum_j a_jX_j\geqslant u\right\}
+ \leqslant \prod_j(1+t(u-a_j))^{-\alpha}.
 \]
-
-\subsection*{Tensor products and direct products of graphs}
-If $Q^{(1)}$ and $Q^{(2)}$ are orthogonal with first columns $\1/\sqrt{n_1}$ and $\1/\sqrt{n_2}$, then $Q:=Q^{(1)}\otimes Q^{(2)}$ is orthogonal with first column $\1/\sqrt{n_1n_2}$ and
+All factors are finite since $t(1-u)<1$. Bound the convex function $a\mapsto-\log(1+t(u-a))$ on $[-1,1]$ by its endpoint chord. As the $a_j$ sum to zero, the product is at most
 \[
-M(Q)\ \le\ M\!\big(Q^{(1)}\big)\,M\!\big(Q^{(2)}\big).
+ ((1+tu)^2-t^2)^{-\alpha(n-1)/2}=(1-u^2)^{\alpha(n-1)/2}.
 \]
-Thus Lemma~\ref{lem:coh} gives the sufficient sum-only condition
-\[
-1+\sum_{j=2}^{n_1n_2}\lambda_j\ >\ 1-\frac{1}{M(Q^{(1)})M(Q^{(2)})}
-\]
-for entrywise nonnegativity via $Q\Lam Q^\top$. In particular, flat ($M=1$) factors propagate.
+A union bound over the diagonal proves \eqref{eq:tail} by Lemma~\ref{lem:coh}. For $0<T<1$ take $0<u<\min\{1,T/(1-T)\}$. The case $T=1$ is immediate.
+\end{proof}
 
-\section{Limitations and open problems}
+Since $np_{\min}\leqslant T$, the estimate also gives $np_{\min}\to T$ in probability. For instance, at $T=0.05$, $\alpha=1$ and $n=10^4$, taking $u=1/19$ bounds the probability of a non-positive minimum by $10^4(360/361)^{9999/2}<0.0095$.
 
-For the canonical cycle basis, $M(Q)=2$ exactly when $8\mid n$ (Lemma~\ref{lem:cn}), so no sum-only improvement below $\tfrac12$ is possible there. Even when $8\nmid n$, $M(Q)=2\cos^2\Delta_n=2\bigl(1-O(n^{-2})\bigr)$, so the gain is $O(n^{-2})$ (Theorem~\ref{thm:cycle}). The phase-optimised basis yields $\delta_n^{\rm (ph)}<\tfrac12$ for all $n$, but still not a single \emph{uniform} $\delta<\tfrac12$ independent of $n$.
 
-\medskip
-\noindent\emph{Open problem.} Is it possible to construct, for each $n$, a real orthogonal $Q$ with $q_0=\1/\sqrt n$ and $M(Q)\le 2-\varepsilon$ for some $\varepsilon>0$ independent of $n$. By Lemma~\ref{lem:coh}, this would give a universal $\delta<\tfrac12$ for all (not necessarily normalised) Sule\u{\i}manova lists.
 
-\section{Numerical analysis}\label{sec:numerics}
-
-We complement the theoretical analysis with numerical experiments aimed at numerical linear algebra usage: construction of structured bases, certification of entrywise non-negativity, residual checks, timing of dense kernels, Monte-Carlo stress testing, and application of the resulting matrices as Markov-chain and consensus operators. All computations were performed in Python~3.12 with NumPy~1.26.4~\cite{numpy}; the plotting used Matplotlib~\cite{matplotlib}. Complete code, data files, and exact reproduction instructions are available at \url{https://github.com/tomaszkania/sdiep-schur}, and the supplementary archive contains the scripts and CSV files used for the application tests below. We test entrywise non-negativity with the tolerance $\min_{k,\ell} P(\Lambda)_{k\ell}\ge -10^{-12}$, which is conservative relative to round-off.
+\section{Numerical experiments}\label{sec:numerics}
 
 \subsection{Methodology}
-For each dimension $n$ we construct orthogonal bases $Q$ with Perron column $q_0=\mathbf{1}/\sqrt n$ of four types: (i) canonical cycle (Section~\ref{sec:cycle}); (ii) phase-optimised cycle (Section~\ref{sec:phase}); (iii) Walsh--Hadamard (powers of two); and (iv) Paley type~I Hadamard (orders $q+1$ with $q\equiv3\pmod4$ prime). 
+The first tests compare the analytic thresholds with dense calculations. We then ask whether the algorithms can detect negative entries and compute stationary distributions at orders where a dense matrix cannot be stored. Finally we test the construction of Theorem~\ref{thm:main} at the boundary, where a floating-point sign test is most sensitive.
 
-Random Sule\u{\i}manova lists with prescribed trace sum $T=1+\sum_{j=2}^n\lambda_j$ are sampled as
-\[
-(\lambda_2,\dots,\lambda_n)=-(1-T)(X_2,\dots,X_n),\qquad (X_2,\dots,X_n)\sim\mathrm{Dirichlet}(\alpha\mathbf 1),
-\]
-with $\alpha=1$ (uniform on the simplex). For each draw we compute $P(\Lambda)=Q\Lambda Q^\top$ and record success if $P(\Lambda)\ge0$ entrywise. Monte-Carlo proportions are shown with Wilson~\cite{wilson1927} 95\% confidence intervals; for $N=1000$ trials the error bars are smaller than plotting symbols in our figures and are omitted for clarity.
-
+We used binary64 arithmetic, Python~3.12.16, NumPy~2.3.5 \cite{numpy} and Matplotlib~3.10.8 \cite{matplotlib} on a Linux virtual machine with an AMD EPYC 9V74 processor. BLAS and OpenMP thread counts were set to one. The large Walsh runs used the supplied single-threaded C++ implementation of Proposition~\ref{prop:sylvester}(iv), compiled with GCC~14.2 at optimisation level~3 for the host processor. The driver checks this implementation against the NumPy transform. Times are elapsed seconds unless otherwise specified. The accompanying code records the random seeds, input distributions and unrounded measurements. Random lists at trace $T$ are sampled with $\alpha=1$ in Proposition~\ref{prop:random} unless specified otherwise.
 
 \subsection{Coherence verification}
-Figure~\ref{fig:coherence} compares the empirical coherence $M(Q)=n\max_{j\ge1}\|q_j\|_\infty^2$ to the theoretical values. The canonical cycle basis shows the mod-$8$ pattern with $M(Q)=2$ exactly at $8\mid n$; the phase-optimised basis removes this artefact and follows the piecewise form of Theorem~\ref{thm:phase-correct}. Walsh--Hadamard and Paley bases attain $M(Q)=1$ as predicted by Lemma~\ref{lem:coh}.
+We computed $M(Q)$ directly for the two cycle bases in orders $3$ through $100$, the powers of two in this range and the Paley orders $q+1$ for primes $q\equiv3\pmod4$. Figure~\ref{fig:coherence} shows the dependence on the order. The largest relative discrepancy from the formulae was $8.23\cdot10^{-15}$ or less (Table~\ref{tab:coherence_summary}).
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.82\textwidth]{fig_exp1_coherence.pdf}
-  \caption{Empirical coherence $M(Q)=n\max_{j\ge1}\|q_j\|_\infty^2$ versus dimension $n$ for the four basis families implemented in the numerical code. The plot is a direct numerical verification of the closed-form coherence formulae proved in Sections~\ref{sec:cycle}--\ref{sec:coherence}: the canonical cycle basis attains the extremal value $M(Q)=2$ exactly when $8\mid n$; the phase-optimised cycle basis removes this artefact and yields $M(Q)<2$ for every $n\ge3$; and Walsh--Hadamard/Paley bases attain the optimal value $M(Q)=1$. The numerical and theoretical values agree to floating-point round-off.}
-  \label{fig:coherence}
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.73\textwidth]{fig_exp1_coherence.pdf}
+ \caption{Coherence computed from the dense bases. The two cycle values coincide except at multiples of eight. Both Hadamard families attain one.}
+ \label{fig:coherence}
 \end{figure}
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
-\caption{Coherence verification: relative error statistics over the tested dimensions. For the cycle and phase-optimised families this covers $n=3,\ldots,100$; for Walsh--Hadamard and Paley it covers the admissible orders in that range.}
+\caption{Relative errors in $M(Q)$ for orders $3$ to $100$. The last three columns are in units of $10^{-15}$.}
 \label{tab:coherence_summary}
-\begin{tabular}{lcccr}
+\begin{tabular}{lrrrr}
 \toprule
-Basis & Count & Mean & Std & Max \\
+Basis & Orders & Mean & Sample standard deviation & Maximum\\
 \midrule
-Canonical cycle & 98 & $1.46\times 10^{-15}$ & $1.69\times 10^{-15}$ & $8.22\times 10^{-15}$ \\
-Phase-optimised & 98 & $1.52\times 10^{-14}$ & $1.16\times 10^{-14}$ & $4.76\times 10^{-14}$ \\
-Walsh--Hadamard & 5 & $8.88\times 10^{-17}$ & $1.22\times 10^{-16}$ & $2.22\times 10^{-16}$ \\
-Paley type~I & 13 & $1.37\times 10^{-16}$ & $1.03\times 10^{-16}$ & $2.22\times 10^{-16}$ \\
+Canonical cycle &98&1.460&1.685&8.224\\
+Phase-optimised cycle &98&0.782&0.892&3.587\\
+Walsh--Hadamard &5&0.089&0.122&0.222\\
+Paley type~I &13&0.137&0.103&0.222\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All discrepancies are at the level of floating-point round-off (below $5\times 10^{-14}$ in our experiments), reinforcing Lemmata~\ref{lem:cn} and~\ref{lem:twophase}.
+\subsection{Success probability and trace}
+For each $n\in\{8,12,16,24\}$ we took 50 equally spaced traces from $\delta_n^{(\ph)}-0.15$ to $\delta_n+0.15$. For each trace and applicable basis we generated $1000$ independent lists, formed the dense matrices and tested their least entries as in Remark~\ref{rem:fp}. The $650\,000$ trials used a single random stream with seed 42. Every Hadamard trial succeeded. For the canonical and phase-optimised bases at $n=8$ and $T\simeq0.264214$, the counts were $800$ and $903$ respectively, with pointwise $95\%$ Wilson intervals $[0.774,0.824]$ and $[0.883,0.920]$ \cite{wilson1927}. At $n=24$ the lowest observed proportion was $0.998$ for either basis. These are sample proportions below and above the worst-case thresholds (Figure~\ref{fig:success}).
 
-
-\subsection{Success probability versus trace sum}
-Figure~\ref{fig:success} plots the empirical success rate $\mathbb P[P(\Lambda)\ge0]$ as a function of the trace sum $T=1+\sum_{j\ge2}\lambda_j$ for representative sizes/bases. The panels are nearly uniformly near~$1$, i.e.\ random Dirichlet-uniform Sule\u{\i}manova lists are realised with overwhelming probability even \emph{below} the sufficient thresholds $\delta_n$ (canonical) and $\delta_n^{(\mathrm{ph})}$ (phase-optimised). This is expected: the bounds are \emph{sufficient} (worst-case) and are attained by highly structured `spiky' spectra (Proposition~\ref{prop:sharp}), whereas typical draws are far from these extremals. For Hadamard orders, success is~$1$ for all $T>0$, in agreement with Theorems~\ref{thm:hypercube}--\ref{thm:hadamard}.
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=0.95\textwidth]{fig_exp2_heatmap_n8.pdf}\par\medskip
-\includegraphics[width=0.95\textwidth]{fig_exp2_heatmap_n12.pdf}\par\medskip
-\includegraphics[width=0.95\textwidth]{fig_exp2_heatmap_n16.pdf}\par\medskip
-\includegraphics[width=0.95\textwidth]{fig_exp2_heatmap_n24.pdf}
-\caption{Empirical realisation probability $\mathbb{P}[P(\Lambda)\ge 0]$ as a function of the trace sum $T=1+\sum_{j\ge 2}\lambda_j$ for selected dimensions. Each block corresponds to one dimension ($n=8,12,16,24$), and within each block we compare the basis families implemented in the repository \url{https://github.com/tomaszkania/sdiep-schur}. The main numerical message is a typical-case/worst-case distinction: the analytic quantities $\delta_n$ and $\delta_n^{(\mathrm{ph})}$ are worst-case sufficient thresholds, whereas for Dirichlet-sampled Sule\u{\i}manova lists the Schur template succeeds with high probability already below those values. In Hadamard orders (visible here at $n=16$), the success rate is numerically $1$ for all tested $T>0$, in agreement with Lemma~\ref{lem:coh}.}
-\label{fig:success}
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.9\textwidth]{fig_exp2_success.pdf}
+ \caption{Fraction of non-negative cycle realisations. Shading gives pointwise $95\%$ Wilson intervals. Vertical lines mark the two sharp thresholds, which coincide for $n=12$. The vertical scales differ.}
+ \label{fig:success}
 \end{figure}
 
+\subsection{Reversible chains with prescribed mixing rates}
+A reversible chain with uniform stationary law can be designed by fixing the second-largest eigenvalue modulus $\rho$ \cite{LPW17}. For the Walsh basis of order $16$ take $\lambda_1=-\rho$ and $\lambda_j=-(0.95-\rho)/14$ for $2\leqslant j\leqslant15$. The four chains in Figure~\ref{fig:markovmixing} have identical minimum transition probability $0.05/16$. Starting at the first state, the total variation distance $\frac12\|P^ke_0-\1/16\|_1$ first fell to $10^{-3}$ or less at steps $5,9,22,59$ for $\rho=0.25,0.50,0.75,0.90$, respectively.
 
+\subsection{Average consensus with non-negative weights}\label{subsec:consensus}
+For initial data $y^{(0)}\in\R^n$, averaging by $P$ preserves the mean $\bar y$ and gives convex combinations of the current values \cite{XiaoBoyd04,OlfatiSaber07}. This is the undamped iteration $c=1$ in \eqref{eq:pagerank}. At $n=24$ take $\lambda_1=-0.505$ on the first sine column and all other non-Perron eigenvalues zero. The trace $0.495$ lies between $\delta_{24}^{(\ph)}\simeq0.491334$ and $1/2$. The canonical minimum is $-4.167\cdot10^{-4}$, whereas phase optimisation gives $3.003\cdot10^{-4}$. Figure~\ref{fig:consensus} shows the convergence for the phase-optimised basis. Starting with independent standard normal entries (seed $20260525$), the relative Euclidean disagreement first fell below $10^{-6}$ at step 17. The maximum absolute error in the sorted eigenvalues over these two matrices and the four chains above was below $6.7\cdot10^{-16}$.
 
-\subsection{Application: reversible Markov chains with prescribed mixing rates}
-A symmetric doubly stochastic matrix is the transition matrix of a reversible Markov chain with uniform stationary distribution.  Consequently, the Schur construction can be used as a numerical design method: prescribe the non-Perron eigenvalues, certify non-negativity, and obtain a Markov chain whose convergence is controlled by the second-largest eigenvalue modulus (SLEM); see, for instance, the standard spectral viewpoint in Markov-chain mixing theory~\cite{LPW17}.
-
-We tested this design problem in the Hadamard order $n=16$.  For a fixed trace sum $T=0.05$ and target rates $r\in\{0.25,0.50,0.75,0.90\}$ we used
-\[
-\lambda_2=-r,\qquad
-\lambda_3=\cdots=\lambda_{16}=-\frac{1-T-r}{14}.
-\]
-The Hadamard certificate gives $\min_{k,\ell}P_{k\ell}\ge T/n=0.003125$ for every tested $r$.  Figure~\ref{fig:markovmixing} shows the total-variation distance from uniform for a point-mass initial distribution.  The observed iteration counts increase with the prescribed SLEM, as expected from the spectral construction.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.82\textwidth]{fig_exp6_markov_mixing.pdf}
-  \caption{Reversible Markov-chain design in the Hadamard order $n=16$.  Each curve uses a spectrum with trace sum $T=0.05$ and prescribed SLEM $r$.  The constructed transition matrices are symmetric, doubly stochastic, and entrywise non-negative by the $M(Q)=1$ certificate.  The total-variation distance from the uniform stationary distribution decays at a rate governed by the chosen non-Perron spectrum.}
-  \label{fig:markovmixing}
+\begin{figure}[!htbp]
+ \centering
+ \begin{minipage}[t]{.488\textwidth}
+ \centering\includegraphics[width=\linewidth]{fig_exp6_markov_mixing.pdf}
+ \caption{Mixing at $n=16$ from a point mass for four rates $\rho$.}
+ \label{fig:markovmixing}
+ \end{minipage}\hfill
+ \begin{minipage}[t]{.488\textwidth}
+ \centering\includegraphics[width=\linewidth]{fig_exp7_consensus.pdf}
+ \caption{Consensus at $n=24$. Relative error and the bound $0.505^k$.}
+ \label{fig:consensus}
+ \end{minipage}
 \end{figure}
 
-\subsection{Application: average consensus with certified non-negative weights}
-The same matrices define linear average-consensus iterations
-\[
-        x^{(m+1)}=P x^{(m)},
-\]
-where symmetry and double stochasticity preserve the arithmetic mean and entrywise non-negativity makes every update a convex averaging step.  Such iterations are a standard numerical linear algebra model in distributed averaging and networked multi-agent systems~\cite{XiaoBoyd04,OlfatiSaber07}.
-
-This test illustrates why the phase-optimised cycle basis is useful beyond a marginal theoretical improvement.  Take $n=24$, so $8\mid n$ and the canonical cycle certificate has threshold $1/2$.  We prescribe the one-spike spectrum
-\[
-        (1,-0.505,0,\ldots,0),\qquad T=0.495.
-\]
-Here $T$ is below the canonical cycle threshold, but above the phase threshold $\delta_{24}^{(\mathrm{ph})}\approx0.491334$.  The canonical cycle construction with this same spectrum has a negative entry $-4.17\cdot10^{-4}$, whereas the phase-optimised construction is certified and has minimum entry $3.00\cdot10^{-4}$.  Figure~\ref{fig:consensus} shows the resulting consensus error for a random initial vector.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.82\textwidth]{fig_exp7_consensus.pdf}
-  \caption{Average-consensus test for the phase-optimised cycle basis at $n=24$ with spectrum $(1,-0.505,0,\ldots,0)$ and trace sum $T=0.495$.  The phase basis gives a valid non-negative averaging matrix even though the same trace sum lies below the canonical cycle threshold.  The relative disagreement norm decays according to the prescribed SLEM $0.505$.}
-  \label{fig:consensus}
-\end{figure}
-
-\begin{table}[t]
-\centering
-\caption{Application diagnostics.  The Markov rows use the Hadamard basis at $n=16$ and tolerance $10^{-3}$ for total variation.  The consensus rows use $n=24$ and tolerance $10^{-6}$ for the relative disagreement norm; the canonical row is included as a failed non-negativity comparator for the same spectrum.  Row-sum and symmetry residuals in the successful rows are at round-off level.}
-\label{tab:application_diagnostics}
-\begin{tabular}{lrrrrrr}
-\toprule
-Case & $n$ & $T$ & SLEM & $\min P_{k\ell}$ & spectral residual & iter. \\
-\midrule
-Hadamard, $r=0.25$ & 16 & 0.050 & 0.250 & $3.125\cdot10^{-3}$ & $4.72\cdot10^{-16}$ & 5 \\
-Hadamard, $r=0.50$ & 16 & 0.050 & 0.500 & $3.125\cdot10^{-3}$ & $5.55\cdot10^{-16}$ & 9 \\
-Hadamard, $r=0.75$ & 16 & 0.050 & 0.750 & $3.125\cdot10^{-3}$ & $2.22\cdot10^{-16}$ & 22 \\
-Hadamard, $r=0.90$ & 16 & 0.050 & 0.900 & $3.125\cdot10^{-3}$ & $2.22\cdot10^{-16}$ & 59 \\
-Phase cycle & 24 & 0.495 & 0.505 & $3.00\cdot10^{-4}$ & $2.67\cdot10^{-16}$ & 17 \\
-Canonical cycle & 24 & 0.495 & 0.505 & $-4.17\cdot10^{-4}$ & $2.22\cdot10^{-16}$ & -- \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\clearpage
 \subsection{Sharpness at the canonical cycle threshold}
-To exhibit the worst-case behaviour predicted by Proposition~\ref{prop:sharp}, we consider one-spike spectra in $n=12$: set $\lambda_{j^\ast}=t<0$ with $j^\ast=1$ (coprime to $n$) and $\lambda_j=0$ for $j\notin\{0,j^\ast\}$. By Lemma~\ref{lem:cn}, since $12\equiv4\pmod8$ we have $\rho(12)=4$ and thus $\Delta_{12}=\pi\rho(12)/(4\cdot 12)=\pi/12$. Proposition~\ref{prop:sharp} then predicts that $p_{k^\ast k^\ast}$ crosses zero at
-\[
-t^\ast=-\frac{1}{2\cos^2(\Delta_{12})}=-\frac{1}{2\cos^2(\pi/12)}\approx -0.535898\ldots
-\]
-implying $1+\sum_{j=2}^n\lambda_j=1+t^\ast\approx 0.464102$, in agreement with $\delta_{12}$ from Theorem~\ref{thm:cycle}.
+For $n=12$ we put the sole non-zero non-Perron eigenvalue $t$ on column $j=1$. The $250$ equally spaced samples on $[-1,0]$ were supplemented by the analytic zero $t^*=-1/(2\cos^2(\pi/12))\simeq-0.535898$. Figure~\ref{fig:sharpness} compares the dense minimum with Proposition~\ref{prop:sharp}. The change of sign occurs at trace $1+t^*\simeq0.464102$.
 
-Figure~\ref{fig:sharpness} shows that $\min_{k,\ell}P(\Lambda)_{k\ell}$ varies linearly in $t$ and crosses $0$ at $t\approx-0.536$, confirming the sharpness of Theorem~\ref{thm:cycle} within the cycle template.
+\subsection{Computational cost of dense construction}
+Figure~\ref{fig:timing} separates generation of the basis from column scaling followed by one dense product. We report medians of seven calls after one warm-up, excluding validation. At order $1024$ the canonical, phase-optimised and Walsh bases took $23.72$, $26.02$ and $1.08$ milliseconds to generate. The corresponding products took $44.83$, $45.56$ and $45.58$ milliseconds. At the larger orders the cost of the general dense multiplication dominates.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.88\textwidth]{fig_exp3_sharpness.pdf}
-  \caption{Sharpness test for the canonical cycle basis at $n=12$ using one-spike spectra: $\lambda_{j^\ast}=t<0$ with $j^\ast=1$, and $\lambda_j=0$ for $j\notin\{0,j^\ast\}$. For each $t$ we evaluate the minimum entry $\min_{k,\ell}P(\Lambda)_{k\ell}$. Proposition~\ref{prop:sharp} predicts an affine dependence on $t$ and a zero crossing at
-  $t^\ast=-1/(2\cos^2(\Delta_{12}))=-1/(2\cos^2(\pi/12))\approx -0.5359$.
-  The numerical curve crosses $0$ at the same value (up to grid resolution and floating-point tolerance), confirming that the trace-sum bound for the canonical cycle basis is genuinely sharp within this template.}
-  \label{fig:sharpness}
+\begin{figure}[!htbp]
+ \centering
+ \includegraphics[width=.61\textwidth]{fig_exp3_sharpness.pdf}
+ \caption{Least entry as $t$ varies on the first Hartley mode at $n=12$. The vertical line gives the zero from Proposition~\ref{prop:sharp}.}
+ \label{fig:sharpness}
 \end{figure}
 
-\clearpage
-\subsection{Computational cost}
-Constructing the canonical or phase-optimised cycle basis explicitly as a dense matrix costs $O(n^2)$ floating-point operations, dominated by evaluating trigonometric functions on an $n\times n$ grid. In contrast, Walsh--Hadamard bases can be generated recursively with $O(n^2)$ memory operations and admit fast matrix--vector multiplies via the fast Walsh--Hadamard transform.
-
-Evaluating $P(\Lambda)=Q\Lambda Q^\top$ as a dense matrix uses Level-3 BLAS operations: forming $Q\Lambda$ costs $O(n^2)$ flops (diagonal scaling), and the product $(Q\Lambda)Q^\top$ costs $O(n^3)$ flops using standard dense matrix multiplication. For moderate sizes (e.g.\ $n\le 128$) this is inexpensive on a laptop CPU, and for repeated evaluations the structured bases (FFT/FWHT) allow significantly faster matrix--vector products without forming $P(\Lambda)$ explicitly. Figure~\ref{fig:timing} summarises the measured construction and dense evaluation times in the tested range.
-
-\begin{figure}[h!]
-  \centering
-  \includegraphics[width=0.82\textwidth]{fig_exp4_timing.pdf}
-  \caption{Measured construction and dense Schur-evaluation times for the implemented basis families. The timing experiment confirms the expected dense behaviour: basis construction is quadratic in storage, while forming the full matrix $P=Q\Lambda Q^{\top}$ is dominated by a dense matrix--matrix product. Walsh--Hadamard bases are especially cheap to construct recursively and can also be applied matrix-free by the fast Walsh--Hadamard transform.}
-  \label{fig:timing}
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.98\textwidth]{fig_exp4_timing.pdf}
+ \caption{Dense basis generation and formation of $(Q\Lambda)Q^\top$ at powers of two from 4 to 1024. The dotted lines show quadratic and cubic growth for comparison.}
+ \label{fig:timing}
 \end{figure}
 
-\begin{rem}[Fast application without forming $P(\Lambda)$]
-For many numerical tasks one does not need the full matrix $P(\Lambda)$ explicitly, but only products $P(\Lambda)x$. These can be computed as
-\[
-P(\Lambda)x = Q\bigl(\Lambda(Q^\top x)\bigr).
-\]
-Thus the cost is dominated by applying $Q$ and $Q^\top$. For Walsh--Hadamard bases this can be done by the fast Walsh--Hadamard transform in $O(n\log n)$ operations, and for Fourier/cycle-type bases by FFT-based routines after passing to the corresponding complex representation. In this sense the proposed constructions yield not only explicit realisations but also structured linear operators suitable for large-scale iterative computations.
-\end{rem}
 
 
+\subsection{Large-scale matrix-free experiments}\label{subsec:largescale}
 
-\subsection{Discussion}
-The experiments support the analytic findings of the paper. Indeed,
+\subsubsection*{Checking the least entry}
+We first compared structured products and minima with explicit $Q\Lambda Q^\top$ in orders $12,16,24,31,64$, using the two cycle bases and, where applicable, the Walsh basis. A weight of $0.55$ was followed by a uniform simplex draw of mass $0.25$. For standard normal test vectors the largest absolute product discrepancy in the infinity norm was below $4.5\cdot10^{-16}$. The largest absolute minimum discrepancy was below $2.5\cdot10^{-17}$ for either the full kernel or the diagonal test.
 
-\begin{itemize}
-\item The empirical values of $M(Q)$ match the formulae exactly:
-$M(Q_{\mathrm{cycle}})$ attains $2$ precisely at $8\mid n$; phase optimisation removes this
-artefact and lowers $M(Q)$ across all $n$; Hadamard families achieve the optimal $M(Q)=1$.
-\item For Dirichlet-uniform random Sule\u{\i}manova lists with a
-given trace sum, the Schur template succeeds with overwhelming probability even
-\emph{below} the sufficient thresholds $\delta_n$ and $\delta_n^{(\mathrm{ph})}$. This
-is expected: the bounds are worst–case and are saturated by highly structured `spiky'
-spectra, not by typical random draws.
-\item In the one–spike family, the minimum entry varies
-\emph{linearly} in the spike height $t$ and crosses zero at
-$t^\ast=-1/(2\cos^2\Delta_n)$, exactly as predicted. Hence the cycle–basis threshold
-cannot be improved by a sum–only condition within that template.
-\item When a Hadamard order is available, choosing $Q$ from a
-Hadamard family (Walsh or Paley) guarantees realisation for every strict
-Sule\u{\i}manova list ($M(Q)=1$, hence $\delta=0$). Otherwise, the phase-optimised cycle basis
-improves uniformly over the canonical choice and removes the $8\mid n$ barrier.
-\item The Markov-chain and consensus tests show how the constructions can be used as numerical design tools: one prescribes spectral behaviour, receives a certified stochastic matrix, and verifies the row-sum, symmetry, spectral, and non-negativity residuals.
-\end{itemize}
+At larger orders we used one random list per order with $T=0.05$, pairing the two cycle assignments by frequency. We timed both the construction and scan of the full convolution kernels and the shorter computation of Corollary~\ref{cor:fastmin}. Each time is the fastest of three calls, including setup and excluding generation of the list. The dense reference starts with $Q$ already formed. Table~\ref{tab:cert_large} gives selected results and Figure~\ref{fig:cert_timing} shows the full range.
 
-All code and data to reproduce Figures~\ref{fig:coherence}--\ref{fig:timing}, including the application experiments, are available at \url{https://github.com/tomaszkania/sdiep-schur}.  The supplementary archive contains the CSV files and the script \texttt{nla\_application\_experiments.py} used for Figures~\ref{fig:markovmixing} and~\ref{fig:consensus}.
-
-\appendix
-\section*{Appendix: Values and visualisation of the phase-optimised bound}
-
-Using Theorem~\ref{thm:phase-correct}, concrete values (rounded) are:
-
-\begin{center}
-\begin{tabular}{r r @{\qquad} r r @{\qquad} r r @{\qquad} r r}
-\hline
-$n$ & $\delta^{\mathrm{(ph)}}_n$ & $n$ & $\delta^{\mathrm{(ph)}}_n$ & $n$ & $\delta^{\mathrm{(ph)}}_n$ & $n$ & $\delta^{\mathrm{(ph)}}_n$ \\
-\hline
-3  & 0.4641016151 & 4  & 0                & 5  & 0.4874571845 & 6  & 0.4641016151 \\
-7  & 0.4936524043 & 8  & 0.4142135624     & 9  & 0.4961728669 & 10 & 0.4874571845 \\
-12 & 0.4641016151 & 16 & 0.4802169351     & 20 & 0.4874571845 & 24 & 0.4913338099 \\
-30 & 0.4986267123 & 40 & 0.4969030207     & 60 & 0.4986267123 & 100 & 0.4995061949 \\
-\hline
-\end{tabular}
-\end{center}
-
-\begin{figure}[t]
+\begin{table}[htbp]
 \centering
-\begin{tikzpicture}
-\begin{axis}[
-  width=0.9\textwidth,
-  height=7cm,
-  xlabel={$n$},
-  ylabel={$\,\delta^{\mathrm{(ph)}}_n$},
-  xmin=3, xmax=60,
-  ymin=0, ymax=0.52,
-  grid=both,
-  legend pos=south east,
-  ytick distance=0.1,
-  xtick distance=5
-]
-% envelopes corresponding to the three congruence classes (degrees: 180 = pi)
-\addplot+[no marks, thick, domain=4:60, samples=300] {1 - 1/(2*(cos(180/x))^2)};
-\addlegendentry{$n\equiv 0\pmod{4}$: $1 - \dfrac{1}{2\cos^2(\pi/n)}$}
-\addplot+[no marks, thick, domain=6:60, samples=300, dashed] {1 - 1/(2*(cos(90/x))^2)};
-\addlegendentry{$n\equiv 2\pmod{4}$: $1 - \dfrac{1}{2\cos^2(\pi/(2n))}$}
-\addplot+[no marks, thick, domain=3:60, samples=300, densely dotted] {1 - 1/(2*(cos(45/x))^2)};
-\addlegendentry{$n$ odd: $1 - \dfrac{1}{2\cos^2(\pi/(4n))}$}
-% sample integer points
-\addplot+[only marks] coordinates {(3,0.4641016151) (4,0) (5,0.4874571845) (6,0.4641016151) (7,0.4936524043)
-(8,0.4142135624) (9,0.4961728669) (10,0.4874571845) (12,0.4641016151) (16,0.4802169351) (20,0.4874571845) (24,0.4913338099)};
-%\addlegendentry{\tiny{sample $n$}}
-\end{axis}
-\end{tikzpicture}
-\caption{Phase-optimised threshold $\delta^{\mathrm{(ph)}}_n$ by congruence class. Curves are envelopes; only integer $n$ on the labelled classes apply.}
+\caption{Least entry at $T=0.05$ and elapsed times in seconds. The kernel column includes all convolution coefficients. The diagonal column uses the trace for Walsh and one inverse transform for the cycles.}
+\label{tab:cert_large}
+\begin{tabular}{lrrrr}
+\toprule
+Basis & $n$ & $n p_{\min}$ & Kernel (s) & Diagonal (s)\\
+\midrule
+Walsh--Hadamard & $2^{16}$ & $0.050000$ & 0.000649 & 0.000069\\
+Walsh--Hadamard & $2^{20}$ & $0.050000$ & 0.007890 & 0.000737\\
+Walsh--Hadamard & $2^{24}$ & $0.050000$ & 0.152489 & 0.040807\\
+\midrule
+Canonical cycle & $10^3$ & $-0.007735$ & 0.000100 & 0.000050\\
+Phase-optimised cycle & $10^3$ & $-0.002657$ & 0.000100 & 0.000086\\
+Canonical cycle & $10^4$ & $0.027793$ & 0.000235 & 0.000152\\
+Phase-optimised cycle & $10^4$ & $0.019465$ & 0.000481 & 0.000374\\
+Canonical cycle & $10^7$ & $0.048920$ & 0.567001 & 0.303058\\
+Phase-optimised cycle & $10^7$ & $0.048876$ & 0.958962 & 0.723545\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two methods agreed within $4\cdot10^{-16}$ in the scaled minimum. The computed $\|P\1-\1\|_\infty$ was zero and $|y^\top Px-x^\top Py|/(\|x\|_2\|y\|_2)$ was below $2.2\cdot10^{-19}$ for the independent Gaussian probes. Both cycle assignments failed at $10^3$ and succeeded on the sampled lists at $10^4$ through $10^7$. The example at $10^4$ shows that minimising coherence can decrease the minimum for a particular list. Proposition~\ref{prop:random} explains why success is nevertheless likely at these orders.
+
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.98\textwidth]{fig_exp8_minentry_timing.pdf}
+ \caption{Time to find the least entry using full kernels (left) and the diagonal test (right). The dense Walsh reference forms and scans the whole matrix up to order $4096$.}
+ \label{fig:cert_timing}
 \end{figure}
 
-\newpage
+The dense reference at $4096$ took $3.25$ seconds. Constructing the entire Walsh kernel at $2^{24}$ took $0.152$ seconds, while the trace computation required $0.041$ seconds. These timings concern different outputs. The kernel supports arbitrary entry queries. A single binary64 vector at $2^{24}$ occupies $128$ MiB, whereas storing the dense matrix would take $2$ PiB. Neither structured method enumerates all the entries.
+
+\subsubsection*{A direct solver and the PageRank iteration}
+We prescribed a slowly decaying alternating mode with eigenvalue $-0.8$. Its eigenvector $k\mapsto(-1)^k/\sqrt n$ is column $1$ in the Sylvester ordering and the last column in the phase ordering. The remaining non-Perron weights were a uniform simplex draw of total mass $0.05$, so $T=0.15$ and $\rho=0.8$. This assignment matters. By \eqref{eq:cohbound} applied column by column,
+\[
+ n p_{\min}(P)\geqslant 1-0.8-2(0.05)=0.10 .
+\]
+In contrast, placing $-0.8$ on the first optimised sine column would give a diagonal entry at most $(1-1.6\cos^2(\pi/n))/n$ at the tested cycle orders. A converging fixed-point iteration alone would fail to detect the negative transition probability.
+
+We tested $2^{16},2^{20},2^{24}$ for Walsh and $10^5,10^6,10^7$ for the phase-optimised cycle. We computed the least entry before iteration, obtaining $np_{\min}>0.1495$ throughout. For each matrix we normalised independent uniform $[0,1]$ variates to give $v$ and started at $y^{(0)}=v$. The three runs at that order shared the same $P$ and $v$. With $e_k=\|y^{(k)}-y^*\|_2$, we stopped at the first $m$ such that $e_m\leqslant10^{-10}e_0$. This is a comparison with a known solution. In a calculation without a reference solution one may instead use
+\[
+ \|y-y^*\|_2\leqslant\frac{\|y-cPy-(1-c)v\|_2}{1-c\rho}
+ \quad\text{when }\1^\top y=1,\quad c\rho<1,
+\]
+by restricting the residual equation to $\1^\perp$.
+
+\begin{table}[htbp]
+\centering
+\caption{Largest cases for personalised PageRank and undamped consensus. The iteration bound is $\lceil\log(10^{-10})/\log(c\rho)\rceil$. Times are for one direct evaluation and the complete iteration, including error norms. The $c=1$ direct evaluation returns the uniform limit.}
+\label{tab:pagerank}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Basis and order & $c$ & $c\rho$ & Estimated & $m$ & Bound & Direct (s) & Iteration (s)\\
+\midrule
+Walsh $2^{24}$ &0.85&0.68&0.67999993&28&60&0.364&7.705\\
+ &0.95&0.76&0.75999996&40&84&0.343&11.138\\
+ &1.00&0.80&0.80000004&49&104&0.060&13.712\\
+\midrule
+Phase $10^7$ &0.85&0.68&0.67999997&40&60&1.012&21.447\\
+ &0.95&0.76&0.75999998&56&84&1.051&29.002\\
+ &1.00&0.80&0.80000010&69&104&0.034&35.730\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.98\textwidth]{fig_exp9_pagerank.pdf}
+ \caption{Relative errors $e_k/e_0$ (solid) and worst-case bounds $(0.8c)^k$ (dashed). The first step suppresses the components in the faster modes. The size of the remaining alternating component depends on the initial vector.}
+ \label{fig:pagerank}
+\end{figure}
+
+For $c<1$ we used \eqref{eq:direct}, and for $c=1$ we used $\1/n$. Across the 18 cases the relative residual $\|y^*-cPy^*-(1-c)v\|_2/\|y^*\|_2$ was below $3.65\cdot10^{-16}$. The estimated factor $(e_m/e_j)^{1/(m-j)}$, $j=\lfloor m/2\rfloor$, differed from $c\rho$ by less than $1.8\cdot10^{-7}$. Figure~\ref{fig:pagerank} explains why the observed counts fall below the worst-case bounds. For example, at $n=10^7$ and $c=0.95$, one spectral evaluation took $1.05$ seconds, compared with $29.00$ seconds for 56 iterations (Table~\ref{tab:pagerank}). This saving relies on having the spectral factors from the inverse problem. These are designed dense chains, so the timings do not estimate the cost of PageRank on an arbitrary web graph.
+
+\subsubsection*{Changing the sign by uniform damping}
+To test the boundary in \eqref{eq:repair}, take $n=10^6$ and a single weight $0.6$ on the first optimised cosine column. At $k=0$ its square is $2\cos^2(\pi/n)/n$, so
+\[
+ n p_{\min}(G(c))=1-1.2c\cos^2(\pi/n),\qquad
+ c^*=\frac{1}{1.2\cos^2(\pi/n)}\simeq0.833333333342 .
+\]
+For ten values of $c$, including $c^*$, we rebuilt the kernels for the damped lists. The maximum absolute difference from the displayed prediction was below $3\cdot10^{-16}$. At $c=0.83$ and $0.84$ the scaled minima were respectively $0.004$ and $-0.008$ to six decimal places.
+
+
+
+\subsection{The construction at the sharp thresholds}\label{subsec:boundary}
+We tested Theorem~\ref{thm:main} at $T=\tau_n$ for 17 orders from $2$ to $1\,000\,001$. For each order we used a uniform simplex draw and three deterministic lists with equal mass on the first $1$, $\max\{1,\lfloor n/3\rfloor\}$ or $n-1$ nonconstant columns. A separate infeasible example, $(1,0,-0.7)$, gave $np_{\min}=-0.05$ as predicted. In the numerical Schur--Horn step the residual update uses compensated summation. The code checks the bracketing condition to a rounding tolerance and records the actual diagonal obtained by propagating the squared rotation coefficients. It does not clip negative entries.
+
+\begin{table}[htbp]
+\centering
+\caption{Boundary experiments with a random list or a single weight. The middle columns give $n p_{\min}$ in the canonical ordering and for the computed construction of Theorem~\ref{thm:main}. The last two columns time setup and one product separately, excluding input generation.}
+\label{tab:adaptive}
+\begin{tabular}{rlrrrr}
+\toprule
+$n$ & Weights & Canonical & Theorem~\ref{thm:main} & Setup (s) & Product (s)\\
+\midrule
+$1\,000\,000$ & Random & $-0.0033845$ & $-6.66\cdot10^{-16}$ & 1.276 & 0.434\\
+              & Single & $-1.0000000$ & $-1.12\cdot10^{-13}$ & 0.776 & 0.223\\
+$1\,000\,001$ & Random & $-0.0034891$ & $ 7.70\cdot10^{-13}$ & 0.854 & 0.414\\
+              & Single & $-0.9999980$ & $-1.23\cdot10^{-11}$ & 0.808 & 0.250\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The four cases in Table~\ref{tab:adaptive} each required $499\,999$ rotations. In exact arithmetic the minimum vanishes for the two even lists and for the odd single weight. For the odd random list its predicted scaled value is $z\simeq7.71\cdot10^{-13}$. These small values illustrate the difficulty of determining signs near the boundary.
+
+We checked the first and last diagonal entries by independent matrix--vector products and also probed the position of largest reconstructed diagonal error. Over all 69 runs the largest errors in the scaled diagonal and the diagonal entries recovered from the selected products were below $1.91\cdot10^{-11}$ and $1.98\cdot10^{-11}$, respectively. The maximum row-sum residual in the infinity norm was below $3.4\cdot10^{-16}$. Applying the orthogonal factors and their transposes successively to Gaussian vectors gave relative Euclidean errors below $6.8\cdot10^{-15}$. At $n\leqslant64$ we also formed every column and checked the sorted eigenvalues, with maximum error below $1.2\cdot10^{-15}$. These diagnostics measure the errors on the tested inputs. They give no worst-case stability bound for a long sequence of rotations.
+
+\section{Conclusion}\label{sec:conclusion}
+A fixed cycle basis is useful when the eigenmodes themselves are prescribed. Its sharp threshold approaches $1/2$, although the diagonal test often succeeds below that threshold. When the modes may be chosen, the even-order construction attains the largest possible minimum entry for each individual list. The one-dimensional extension then gives the sharp odd-order guarantee based on the trace. In both settings the same factors used to construct the chain also provide a direct solution of its personalised PageRank problem.
+
+Two questions remain. For an individual odd-order list below the guarantee in \eqref{eq:adaptive}, how large can its least entry be made? Can a rounding-error bound for the computed Schur--Horn rotations be obtained that remains informative when the prescribed diagonal is close to zero?
+
+\section*{Declarations}
+\noindent\emph{Conflict of interest.} The author declares no conflicts of interest.
+
+\smallskip\noindent\emph{Data availability.} The supplementary files contain the source code, numerical data and instructions for reproducing the experiments. The project repository is \url{https://github.com/tomaszkania/sdiep-schur}.
+
+\smallskip\noindent\emph{Use of generative artificial intelligence.} Claude (Anthropic) assisted with language editing, correspondence and initial code for the large-scale experiments. ChatGPT (OpenAI) contributed to the development and drafting of the mathematical arguments, including the spectrum-dependent construction and its sharpness, the almost flat basis argument and the probability estimate. It also assisted with the literature search, revision of the text, implementation, numerical checks, plotting code and the response to the referee. The figures were plotted from the numerical data. The author takes responsibility for the manuscript.
+
 
 \begin{thebibliography}{99}
 
+\bibitem{AJM}
+B.~Alexeev, J.~Jasper and D.~G.~Mixon,
+\newblock Asymptotically optimal approximate Hadamard matrices,
+\emph{Bull. Lond. Math. Soc.} \textbf{58} (2026), no.~11, e70525.
+\url{https://doi.org/10.1112/blms.70525}
+
+\bibitem{Bracewell83}
+R.~N.~Bracewell,
+\newblock Discrete Hartley transform,
+\emph{J.~Opt. Soc. Amer.} \textbf{73} (1983), no.~12, 1832--1835.
+\url{https://doi.org/10.1364/JOSA.73.001832}
+
+\bibitem{BrinPage98}
+S.~Brin and L.~Page,
+\newblock The anatomy of a large-scale hypertextual Web search engine,
+\emph{Computer Networks and ISDN Systems} \textbf{30} (1998), 107--117.
+\url{https://doi.org/10.1016/S0169-7552(98)00110-X}
+
+\bibitem{ChanLi83}
+N.~N.~Chan and K.-H.~Li,
+\newblock Diagonal elements and eigenvalues of a real symmetric matrix,
+\emph{J.~Math. Anal. Appl.} \textbf{91} (1983), no.~2, 562--566.
+\url{https://doi.org/10.1016/0022-247X(83)90171-3}
+
+\bibitem{CS10}
+A.~Cicone and S.~Serra-Capizzano,
+\newblock Google PageRanking problem: The model and the analysis,
+\emph{J.~Comput. Appl. Math.} \textbf{234} (2010), no.~11, 3140--3169.
+\url{https://doi.org/10.1016/j.cam.2010.02.005}
+
+\bibitem{Egan}
+R.~Egan, I.~Kotsireas, S.~London and P.~\'{O}~Cath\'{a}in,
+\newblock Recent progress in the construction of Hadamard matrices,
+arXiv:2610.27175v2 (2026).
+\url{https://doi.org/10.48550/arXiv.2610.27175}
+
+\bibitem{Fiedler72}
+M.~Fiedler,
+\newblock Bounds for eigenvalues of doubly stochastic matrices,
+\emph{Linear Algebra Appl.} \textbf{5} (1972), no.~3, 299--310.
+\url{https://doi.org/10.1016/0024-3795(72)90011-0}
+
+\bibitem{Fiedler74}
+M.~Fiedler,
+\newblock Eigenvalues of nonnegative symmetric matrices,
+\emph{Linear Algebra Appl.} \textbf{9} (1974), 119--142.
+\url{https://doi.org/10.1016/0024-3795(74)90031-7}
+
 \bibitem{GK20}
-M.~Gnacik and T.~Kania.
-\newblock Inverse problems for symmetric doubly stochastic matrices whose {Sule{\u{\i}}manova} spectra are bounded below by 1/2.
-\newblock \emph{Linear Algebra and its Applications}, 592:175--187, 2020.
+M.~Gnacik and T.~Kania,
+\newblock Inverse problems for symmetric doubly stochastic matrices whose {Sule{\u{\i}}manova} spectra are bounded below by $1/2$,
+\emph{Linear Algebra Appl.} \textbf{592} (2020), 175--187.
+\url{https://doi.org/10.1016/j.laa.2020.01.029}
+
+\bibitem{numpy}
+C.~R.~Harris \emph{et al.},
+\newblock Array programming with NumPy,
+\emph{Nature} \textbf{585} (2020), 357--362.
+\url{https://doi.org/10.1038/s41586-020-2649-2}
 
 \bibitem{HedayatWallis}
 A.~Hedayat and W.~D.~Wallis,
 \newblock Hadamard matrices and their applications,
-\emph{Ann. Statist.} \textbf{6} (1978), 1184--1238.
+\emph{Ann. Statist.} \textbf{6} (1978), no.~6, 1184--1238.
+\url{https://doi.org/10.1214/aos/1176344370}
 
 \bibitem{Horadam}
 K.~J.~Horadam,
-\newblock \emph{Hadamard Matrices and Their Applications}, Princeton University Press, 2007.
+\newblock \emph{Hadamard Matrices and Their Applications}, Princeton University Press, Princeton, NJ, 2007.
+\url{https://doi.org/10.1515/9781400842902}
 
-\bibitem{JP16}
-C.~R. Johnson and P.~Paparella.
-\newblock Perron spectratopes and the real nonnegative inverse eigenvalue problem.
-\newblock \emph{Linear Algebra and its Applications}, 493:281--300, 2016.
-
-\bibitem{LPW17}
-D.~A. Levin and Y.~Peres.
-\newblock \emph{Markov Chains and Mixing Times}.
-\newblock Second edition, American Mathematical Society, Providence, RI, 2017. With contributions by E.~L. Wilmer.
-
-\bibitem{OlfatiSaber07}
-R.~Olfati-Saber, J.~A. Fax, and R.~M. Murray.
-\newblock Consensus and cooperation in networked multi-agent systems.
-\newblock \emph{Proceedings of the IEEE}, 95(1):215--233, 2007.
-
-\bibitem{XiaoBoyd04}
-L.~Xiao and S.~Boyd.
-\newblock Fast linear iterations for distributed averaging.
-\newblock \emph{Systems \& Control Letters}, 53(1):65--78, 2004.
-
-\bibitem{numpy}
-C.~R. Harris \emph{et al.}, 
-\newblock Array programming with NumPy, 
-\emph{Nature} \textbf{585} (2020), 357--362.
+\bibitem{Horn54}
+A.~Horn,
+\newblock Doubly stochastic matrices and the diagonal of a rotation matrix,
+\emph{Amer. J.~Math.} \textbf{76} (1954), no.~3, 620--630.
+\url{https://doi.org/10.2307/2372705}
 
 \bibitem{matplotlib}
-J.~D. Hunter, 
-\newblock Matplotlib: A 2D graphics environment, 
-\emph{Computing in Science \& Engineering} \textbf{9} (2007), no.~3, 90--95.
+J.~D.~Hunter,
+\newblock Matplotlib: A 2D graphics environment,
+\emph{Comput. Sci. Eng.} \textbf{9} (2007), no.~3, 90--95.
+\url{https://doi.org/10.1109/MCSE.2007.55}
 
-\bibitem{Paparella16}
-P.~Paparella.
-\newblock Realizing {Suleimanova}-type spectra via permutative matrices.
-\newblock \emph{Electronic Journal of Linear Algebra}, 31:306--312, 2016.
+\bibitem{JP16}
+C.~R.~Johnson and P.~Paparella,
+\newblock Perron spectratopes and the real nonnegative inverse eigenvalue problem,
+\emph{Linear Algebra Appl.} \textbf{493} (2016), 281--300.
+\url{https://doi.org/10.1016/j.laa.2015.11.033}
+
+\bibitem{LPW17}
+D.~A.~Levin and Y.~Peres,
+\newblock \emph{Markov Chains and Mixing Times}, second edition, with contributions by E.~L.~Wilmer,
+American Mathematical Society, Providence, RI, 2017.
+\url{https://doi.org/10.1090/mbk/107}
+
+\bibitem{OlfatiSaber07}
+R.~Olfati-Saber, J.~A.~Fax and R.~M.~Murray,
+\newblock Consensus and cooperation in networked multi-agent systems,
+\emph{Proc. IEEE} \textbf{95} (2007), no.~1, 215--233.
+\url{https://doi.org/10.1109/JPROC.2006.887293}
 
 \bibitem{Paley}
 R.~E.~A.~C.~Paley,
-\newblock On orthogonal matrices, \emph{J. Math. Phys.} \textbf{12} (1933), 311--320.
+\newblock On orthogonal matrices, \emph{J.~Math. Phys.} \textbf{12} (1933), 311--320.
+\url{https://doi.org/10.1002/sapm1933121311}
+
+\bibitem{Paparella16}
+P.~Paparella,
+\newblock Realizing {Suleimanova}-type spectra via permutative matrices,
+\emph{Electron. J.~Linear Algebra} \textbf{31} (2016), 306--312.
+\url{https://doi.org/10.13001/1081-3810.3101}
 
 \bibitem{Perfect}
 H.~Perfect,
-\newblock Methods of constructing certain stochastic matrices~I,
-\emph{Duke Math. J.} \textbf{20} (1953), 395--404.
+\newblock Methods of constructing certain stochastic matrices,
+\emph{Duke Math. J.} \textbf{20} (1953), no.~3, 395--404.
+\url{https://doi.org/10.1215/S0012-7094-53-02040-7}
 
 \bibitem{PM65}
-H.~Perfect and L.~Mirsky.
-\newblock Spectral properties of doubly-stochastic matrices.
-\newblock \emph{Monatshefte f{\"u}r Mathematik}, 69:35--57, 1965.
+H.~Perfect and L.~Mirsky,
+\newblock Spectral properties of doubly-stochastic matrices,
+\emph{Monatsh. Math.} \textbf{69} (1965), no.~1, 35--57.
+\url{https://doi.org/10.1007/BF01313442}
+
+\bibitem{Reams}
+R.~Reams,
+\newblock Constructions of trace zero symmetric stochastic matrices for the inverse eigenvalue problem,
+\emph{Electron. J.~Linear Algebra} \textbf{9} (2002), 270--275.
+\url{https://doi.org/10.13001/1081-3810.1089}
 
 \bibitem{Sarkhoni25}
-M.~R. Sarkhoni, H.~M. Kermani, and A.~Rivaz.
-\newblock Symmetric doubly stochastic inverse eigenvalue problem for odd sizes.
-\newblock \emph{Linear Algebra and its Applications}, 708:594--607, 2025.
+M.~R.~Sarkhoni, H.~M.~Kermani and A.~Rivaz,
+\newblock Symmetric doubly stochastic inverse eigenvalue problem for odd sizes,
+\emph{Linear Algebra Appl.} \textbf{708} (2025), 594--607.
+\url{https://doi.org/10.1016/j.laa.2024.12.020}
+
+\bibitem{SC05}
+S.~Serra-Capizzano,
+\newblock Jordan canonical form of the Google matrix: A potential contribution to the PageRank computation,
+\emph{SIAM J.~Matrix Anal. Appl.} \textbf{27} (2005), no.~2, 305--312.
+\url{https://doi.org/10.1137/S0895479804441407}
 
 \bibitem{Suleimanova65}
-H.~R. Sule{\u{\i}}manova.
-\newblock The question of a necessary and sufficient condition for the existence of a stochastic matrix with prescribed characteristic numbers.
-\newblock \emph{Trudy Vsesojuz. Zaočn. Ènerget. Inst. Vyp.}, 28:33--49, 1965. (in Russian).
+H.~R.~Sule{\u{\i}}manova,
+\newblock The question of a necessary and sufficient condition for the existence of a stochastic matrix with prescribed characteristic numbers,
+\emph{Trudy Vsesojuz. Zaočn. Ènerget. Inst.} \textbf{28} (1965), 33--49 (in Russian).
+
+\bibitem{VanLoan92}
+C.~Van Loan,
+\newblock \emph{Computational Frameworks for the Fast Fourier Transform}, Frontiers in Applied Mathematics, vol.~10, SIAM, Philadelphia, PA, 1992.
+\url{https://doi.org/10.1137/1.9781611970999}
 
 \bibitem{Walsh}
 J.~L.~Walsh,
-\newblock A closed set of normal orthogonal functions, \emph{Amer. J. Math.} \textbf{45} (1923), 5--24.
+\newblock A closed set of normal orthogonal functions, \emph{Amer. J.~Math.} \textbf{45} (1923), no.~1, 5--24.
+\url{https://doi.org/10.2307/2387224}
 
 \bibitem{wilson1927}
-E.~B. Wilson, 
-\newblock Probable inference, the law of succession, and statistical inference, 
-\emph{Journal of the American Statistical Association} \textbf{22} (1927), no.~158, 209--212.
+E.~B.~Wilson,
+\newblock Probable inference, the law of succession, and statistical inference,
+\emph{J.~Amer. Statist. Assoc.} \textbf{22} (1927), no.~158, 209--212.
+\url{https://doi.org/10.1080/01621459.1927.10502953}
+
+\bibitem{XiaoBoyd04}
+L.~Xiao and S.~Boyd,
+\newblock Fast linear iterations for distributed averaging,
+\emph{Systems Control Lett.} \textbf{53} (2004), no.~1, 65--78.
+\url{https://doi.org/10.1016/j.sysconle.2004.02.022}
 
 \end{thebibliography}
 
+
+\clearpage
+\appendix
+\section{Values of the phase-optimised threshold}\label{app:values}
+\setcounter{table}{0}
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\theHtable}{A\arabic{table}}
+Table~\ref{tab:phase_values_s1} gives numerical values of the threshold. Figure~\ref{fig:appendix} compares the canonical and optimised choices. The sharp drop at order four occurs because the cycle basis at that order is flat.
+\begin{table}[htbp]
+\centering
+\caption{The phase-optimised thresholds $\delta_n^{(\ph)}$ from \eqref{eq:phase}, rounded to ten decimal places.}
+\label{tab:phase_values_s1}
+\begin{tabular}{r r @{\qquad} r r @{\qquad} r r @{\qquad} r r}
+\toprule
+$n$ & $\delta^{\mathrm{(ph)}}_n$ & $n$ & $\delta^{\mathrm{(ph)}}_n$ & $n$ & $\delta^{\mathrm{(ph)}}_n$ & $n$ & $\delta^{\mathrm{(ph)}}_n$ \\
+\midrule
+3  & 0.4641016151 & 4  & 0                & 5  & 0.4874571845 & 6  & 0.4641016151 \\
+7  & 0.4936524043 & 8  & 0.4142135624     & 9  & 0.4961728669 & 10 & 0.4874571845 \\
+12 & 0.4641016151 & 16 & 0.4802169351     & 20 & 0.4874571845 & 24 & 0.4913338099 \\
+30 & 0.4986267123 & 40 & 0.4969030207     & 60 & 0.4986267123 & 100 & 0.4995061949 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.87\textwidth]{fig_supp_threshold_landscape.pdf}
+\caption{Thresholds for the two fixed cycle bases for $3\leqslant n\leqslant100$. The lower panel shows the gap below $1/2$ after phase optimisation on logarithmic axes, separated by congruence class.}
+\label{fig:appendix}
+\end{figure}
 \end{document}

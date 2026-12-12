@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
-from typing import ClassVar
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -29,17 +28,28 @@ class OrthogonalBasis:
     def __post_init__(self) -> None:
         if self.Q.shape != (self.n, self.n):
             raise ValueError("Q must have shape (n, n).")
-        if not np.allclose(self.Q.T @ self.Q, np.eye(self.n), atol=1e-10):
+        if not np.allclose(self.Q.T @ self.Q, np.eye(self.n), atol=1e-10, rtol=0.0):
             raise ValueError("Q must be orthogonal.")
         perron = np.ones(self.n) / math.sqrt(self.n)
-        if not np.allclose(self.Q[:, 0], perron, atol=1e-10):
+        if not np.allclose(self.Q[:, 0], perron, atol=1e-10, rtol=0.0):
             raise ValueError("The first column of Q must be the Perron vector.")
 
     def compute_P(self, lambdas: np.ndarray) -> np.ndarray:
-        """Return ``P(Λ) = Q diag(lambdas) Qᵀ``."""
+        """Return the dense Schur realisation.
+
+        Parameters
+        ----------
+        lambdas : numpy.ndarray
+            Ordered spectrum with one eigenvalue per column of the basis.
+
+        Returns
+        -------
+        numpy.ndarray
+            The matrix obtained by column scaling and one dense product.
+        """
         if lambdas.shape != (self.n,):
             raise ValueError("lambdas must have shape (n,).")
-        return self.Q @ np.diag(lambdas) @ self.Q.T
+        return (self.Q * lambdas) @ self.Q.T
 
     def coherence(self) -> float:
         """Return ``M(Q) = n max_{j>=1} ||q_j||_inf^2``."""
@@ -65,7 +75,8 @@ class CycleBasis(OrthogonalBasis):
         return q
 
     @classmethod
-    def create(cls, n: int) -> "CycleBasis":
+    def create(cls, n: int) -> CycleBasis:
+        """Construct and validate the basis of order ``n``."""
         return cls(n=n, Q=cls._build_Q(n))
 
 
@@ -89,19 +100,14 @@ class PhaseOptimisedCycleBasis(OrthogonalBasis):
             cols.append(math.sqrt(2.0 / n) * np.sin(2.0 * math.pi * j * grid / n + phi))
             cols.append(math.sqrt(2.0 / n) * np.cos(2.0 * math.pi * j * grid / n + phi))
         if n % 2 == 0:
-            cols.append(math.sqrt(2.0 / n) * np.sin(math.pi * grid + math.pi / 4.0))
-        q = np.column_stack(cols)
-        q_orth = np.zeros_like(q)
-        q_orth[:, 0] = q[:, 0]
-        for col in range(1, n):
-            v = q[:, col].copy()
-            for prev in range(col):
-                v -= np.dot(q_orth[:, prev], v) * q_orth[:, prev]
-            q_orth[:, col] = v / np.linalg.norm(v)
-        return q_orth
+            cols.append((-1.0) ** grid / math.sqrt(n))
+        # The pairs are orthogonal by Fourier orthogonality. Reorthogonalising
+        # would introduce a cubic step into a quadratic construction.
+        return np.column_stack(cols)
 
     @classmethod
-    def create(cls, n: int) -> "PhaseOptimisedCycleBasis":
+    def create(cls, n: int) -> PhaseOptimisedCycleBasis:
+        """Construct and validate the basis of order ``n``."""
         return cls(n=n, Q=cls._build_Q(n))
 
 
@@ -119,15 +125,14 @@ class WalshHadamardBasis(OrthogonalBasis):
         return h
 
     @classmethod
-    def create(cls, n: int) -> "WalshHadamardBasis":
-        h = cls._hadamard_sylvester(n)
-        q = h / math.sqrt(n)
-        if not np.allclose(q[:, 0], np.ones(n) / math.sqrt(n), atol=1e-12):
-            for j in range(n):
-                if np.allclose(q[:, j], np.ones(n) / math.sqrt(n), atol=1e-12):
-                    q[:, [0, j]] = q[:, [j, 0]]
-                    break
-        return cls(n=n, Q=q)
+    def _build_Q(cls, n: int) -> np.ndarray:
+        """Return the normalised Sylvester matrix in natural order."""
+        return cls._hadamard_sylvester(n) / math.sqrt(n)
+
+    @classmethod
+    def create(cls, n: int) -> WalshHadamardBasis:
+        """Construct and validate the basis of order ``n``."""
+        return cls(n=n, Q=cls._build_Q(n))
 
 
 @dataclass
@@ -152,16 +157,19 @@ class PaleyHadamardBasis(OrthogonalBasis):
                 if x == y:
                     a[x, y] = 1.0
                 else:
-                    a[x, y] = 1.0 if PaleyHadamardBasis._legendre_symbol((x - y) % q, q) == 1 else -1.0
+                    a[x, y] = (
+                        1.0 if PaleyHadamardBasis._legendre_symbol((x - y) % q, q) == 1 else -1.0
+                    )
         h = np.empty((q + 1, q + 1), dtype=float)
         h[0, 0] = 1.0
         h[0, 1:] = 1.0
         h[1:, 0] = -1.0
         h[1:, 1:] = a
-        d = np.diag(np.concatenate(([1.0], -np.ones(q))))
-        return (d @ h) / math.sqrt(q + 1)
+        h[1:] *= -1.0
+        return h / math.sqrt(q + 1)
 
     @classmethod
-    def create(cls, q: int) -> "PaleyHadamardBasis":
+    def create(cls, q: int) -> PaleyHadamardBasis:
+        """Construct the normalised basis of order ``q + 1`` for a prime ``q``."""
         qmat = cls._build_hadamard_paley(q)
         return cls(n=q + 1, Q=qmat)

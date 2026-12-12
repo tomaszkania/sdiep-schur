@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdiep-schur"
-version = "0.1.0"
-description = "Reference implementation and reproducible experiments for Schur-template constructions in the SDIEP."
+version = "0.2.0"
+description = "Matrix-free Schur–Horn, cycle and Hadamard realisations for the symmetric doubly stochastic inverse eigenvalue problem."
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "GPL-3.0-or-later"}

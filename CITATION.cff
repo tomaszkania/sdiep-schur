@@ -1,5 +1,6 @@
 cff-version: 1.2.0
 title: sdiep-schur
+version: 0.2.0
 message: "If you use this software, please cite the accompanying paper and the repository."
 authors:
   - family-names: Kania

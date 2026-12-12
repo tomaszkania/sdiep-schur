@@ -3,7 +3,6 @@ r"""Closed-form threshold formulae and small arithmetic helpers for SDIEP."""
 from __future__ import annotations
 
 import math
-from typing import Iterable
 
 
 def is_prime(n: int) -> bool:
@@ -65,7 +64,7 @@ def rho_mod8(n: int) -> int:
     Returns
     -------
     int
-        The mod-8 factor from Lemma 2.2 of the paper.
+        The residue factor used for the canonical cycle threshold.
     """
     residue = n % 8
     if residue == 0:
@@ -92,6 +91,10 @@ def delta_cycle(n: int) -> float:
     float
         The sufficient trace-sum threshold for the canonical cycle basis.
     """
+    if n < 2:
+        raise ValueError("n must be at least two.")
+    if n in (2, 4):
+        return 0.0
     theta = math.pi * rho_mod8(n) / (4.0 * n)
     return 1.0 - 1.0 / (2.0 * math.cos(theta) ** 2)
 
@@ -109,6 +112,10 @@ def delta_phase(n: int) -> float:
     float
         The phase-optimised sufficient threshold.
     """
+    if n < 2:
+        raise ValueError("n must be at least two.")
+    if n in (2, 4):
+        return 0.0
     if n % 2 == 1:
         theta = math.pi / (4.0 * n)
     elif n % 4 == 0:
@@ -140,3 +147,30 @@ def hadamard_orders_up_to(max_n: int) -> list[int]:
         if q >= 3 and q % 4 == 3 and is_prime(q):
             orders.append(n)
     return orders
+
+
+def trace_threshold(n: int) -> float:
+    """Return the sharp trace guarantee when the basis may depend on the list.
+
+    Parameters
+    ----------
+    n : int
+        Matrix order, at least two.
+
+    Returns
+    -------
+    float
+        The minimum trace guaranteeing a symmetric doubly stochastic
+        realisation for every Suleĭmanova list of order n.
+
+    Notes
+    -----
+    An odd-order spectrum below the threshold may still be realisable.
+    Use delta_cycle and delta_phase for prescribed cycle bases.
+    """
+    from operator import index
+
+    order = index(n)
+    if order < 2:
+        raise ValueError("The order must be at least two.")
+    return 1.0 / order if order % 2 else 0.0

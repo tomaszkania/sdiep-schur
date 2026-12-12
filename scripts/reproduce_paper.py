@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Regenerate the CSV data and figures used in the SDIEP paper."""
+"""Regenerate experiments 1–7 and supplementary threshold data."""
+
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
+import os
 import shutil
 import sys
+from pathlib import Path
+
+# Pin the linear algebra libraries before NumPy is imported for the benchmark.
+if __name__ == "__main__":
+    for key in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "BLIS_NUM_THREADS"):
+        os.environ[key] = "1"
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -27,7 +34,7 @@ from sdiep_schur.plotting import (
     plot_coherence,
     plot_convergence,
     plot_sharpness,
-    plot_success_heatmaps,
+    plot_success_rates,
     plot_threshold_landscape,
     plot_timing,
 )
@@ -44,8 +51,11 @@ def copy_csv_outputs(source_dir: Path, target_dir: Path) -> None:
         Destination directory used by the manuscript archive.
     """
     target_dir.mkdir(parents=True, exist_ok=True)
-    for csv_path in sorted(source_dir.glob("*.csv")):
-        shutil.copy2(csv_path, target_dir / csv_path.name)
+    if source_dir.resolve() == target_dir.resolve():
+        return
+    for pattern in ("exp[1-7]_*.csv", "exp_application_metrics.csv", "supp_thresholds.csv"):
+        for csv_path in sorted(source_dir.glob(pattern)):
+            shutil.copy2(csv_path, target_dir / csv_path.name)
 
 
 def parse_args() -> argparse.Namespace:
@@ -57,7 +67,9 @@ def parse_args() -> argparse.Namespace:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out-dir", type=Path, default=Path("data"), help="Directory for CSV outputs.")
+    parser.add_argument(
+        "--out-dir", type=Path, default=Path("data"), help="Directory for CSV outputs."
+    )
     parser.add_argument(
         "--figure-dir",
         type=Path,
@@ -74,7 +86,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Regenerate all paper data and figures."""
+    """Regenerate the dense experiments and supplementary figures."""
     args = parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     args.figure_dir.mkdir(parents=True, exist_ok=True)
@@ -83,7 +95,7 @@ def main() -> None:
     plot_coherence(df1, args.figure_dir)
 
     df2 = success_rate_grid(args.out_dir)
-    plot_success_heatmaps(df2, args.figure_dir)
+    plot_success_rates(df2, args.figure_dir)
 
     df3 = sharpness_curve(args.out_dir)
     plot_sharpness(df3, args.figure_dir)

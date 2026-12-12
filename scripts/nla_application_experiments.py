@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Generate the NLA-oriented application experiments for the SDIEP paper."""
+
 from __future__ import annotations
 
 import argparse
+import csv
+import sys
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable
-import csv
 
 import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from sdiep_schur.bases import CycleBasis, PhaseOptimisedCycleBasis, WalshHadamardBasis
 
 Array = NDArray[np.float64]
 
@@ -54,78 +62,6 @@ class RealisationMetrics:
     symmetry_residual_fro: float
     spectral_residual_inf: float
     iterations_to_tol: int
-
-
-def sylvester_hadamard(n: int) -> Array:
-    """Return the Sylvester Hadamard matrix of order ``n``.
-
-    Parameters
-    ----------
-    n:
-        A positive power of two.
-
-    Returns
-    -------
-    numpy.ndarray
-        The ``n`` by ``n`` Sylvester Hadamard matrix with entries ``+-1``.
-    """
-    if n < 1 or n & (n - 1):
-        raise ValueError("n must be a positive power of two")
-    h = np.array([[1.0]], dtype=float)
-    while h.shape[0] < n:
-        h = np.block([[h, h], [h, -h]])
-    return h
-
-
-def canonical_cycle_basis(n: int) -> Array:
-    """Construct the canonical real cycle-walk basis.
-
-    Parameters
-    ----------
-    n:
-        Dimension of the basis.
-
-    Returns
-    -------
-    numpy.ndarray
-        Orthogonal matrix with first column ``1/sqrt(n)``.
-    """
-    grid = np.arange(n, dtype=float)
-    q = np.empty((n, n), dtype=float)
-    q[:, 0] = 1.0 / np.sqrt(n)
-    for j in range(1, n):
-        q[:, j] = np.sqrt(2.0 / n) * np.sin(2.0 * np.pi * j * grid / n + np.pi / 4.0)
-    return q
-
-
-def phase_cycle_basis(n: int) -> Array:
-    """Construct the phase-optimised cycle basis.
-
-    Parameters
-    ----------
-    n:
-        Dimension of the basis.
-
-    Returns
-    -------
-    numpy.ndarray
-        Orthogonal matrix with first column ``1/sqrt(n)``.
-    """
-    grid = np.arange(n, dtype=float)
-    columns: list[Array] = [np.ones(n, dtype=float) / np.sqrt(n)]
-    for j in range(1, (n - 1) // 2 + 1):
-        n_prime = n // int(np.gcd(j, n))
-        effective_spacing = (np.pi / 2.0) * int(np.gcd(n_prime, 4)) / n_prime
-        phi = effective_spacing / 2.0
-        theta = 2.0 * np.pi * j * grid / n + phi
-        columns.append(np.sqrt(2.0 / n) * np.sin(theta))
-        columns.append(np.sqrt(2.0 / n) * np.cos(theta))
-    if n % 2 == 0:
-        columns.append(((-1.0) ** np.arange(n, dtype=float)) / np.sqrt(n))
-    q = np.column_stack(columns)
-    if q.shape != (n, n):
-        raise RuntimeError(f"unexpected basis shape {q.shape}; expected {(n, n)}")
-    return q
 
 
 def schur_matrix(q: Array, eigenvalues: Array) -> Array:
@@ -256,9 +192,11 @@ def write_metrics(path: Path, metrics: Iterable[RealisationMetrics]) -> None:
     """
     rows = list(metrics)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = list(asdict(rows[0]).keys()) if rows else list(RealisationMetrics.__dataclass_fields__)
+    fieldnames = (
+        list(asdict(rows[0]).keys()) if rows else list(RealisationMetrics.__dataclass_fields__)
+    )
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow(asdict(row))
@@ -322,7 +260,7 @@ def run_markov_application(data_dir: Path, figure_dir: Path) -> list[Realisation
         Diagnostics for the tested spectra.
     """
     n = 16
-    q = sylvester_hadamard(n) / np.sqrt(n)
+    q = WalshHadamardBasis.create(n).Q
     trace_sum = 0.05
     rates = [0.25, 0.50, 0.75, 0.90]
     steps = 80
@@ -350,18 +288,27 @@ def run_markov_application(data_dir: Path, figure_dir: Path) -> list[Realisation
         )
 
     figure_dir.mkdir(parents=True, exist_ok=True)
-    plt.figure(figsize=(6.8, 4.3))
-    for rate, tv in curves:
-        plt.semilogy(t, tv, label=fr"target SLEM ${rate:.2f}$")
-    plt.axhline(tol, linestyle="--", linewidth=1, label=fr"tolerance ${tol:g}$")
-    plt.xlabel(r"iteration $m$")
-    plt.ylabel(r"total-variation distance to uniform")
-    plt.legend()
+    plt.figure(figsize=(4.2, 3.15))
+    for (rate, tv), colour, style in zip(
+        curves, ("#125582", "#c45616", "#00796a", "#73368a"), ("-", "--", "-.", ":")
+    ):
+        plt.semilogy(t, tv, color=colour, ls=style, label=rf"$\rho={rate:.2f}$")
+    plt.axhline(tol, linestyle="--", linewidth=1, label=rf"Tolerance $10^{{{int(np.log10(tol))}}}$")
+    plt.xlabel(r"Iteration $k$")
+    plt.ylabel(r"Total variation distance")
+    plt.legend(fontsize=8, frameon=False)
     plt.tight_layout()
     plt.savefig(figure_dir / "fig_exp6_markov_mixing.pdf")
     plt.close()
 
     write_metrics(data_dir / "exp6_markov_metrics.csv", metrics)
+    np.savetxt(
+        data_dir / "exp6_markov_curves.csv",
+        np.column_stack([t, *(tv for _, tv in curves)]),
+        delimiter=",",
+        header="iteration," + ",".join(f"tv_r{rate:.2f}" for rate, _ in curves),
+        comments="",
+    )
     return metrics
 
 
@@ -387,8 +334,8 @@ def run_consensus_application(data_dir: Path, figure_dir: Path) -> list[Realisat
     eigenvalues[0] = 1.0
     eigenvalues[1] = -spike
 
-    q_phase = phase_cycle_basis(n)
-    q_canonical = canonical_cycle_basis(n)
+    q_phase = PhaseOptimisedCycleBasis.create(n).Q
+    q_canonical = CycleBasis.create(n).Q
     p_phase = schur_matrix(q_phase, eigenvalues)
 
     rng = np.random.default_rng(20260525)
@@ -396,22 +343,23 @@ def run_consensus_application(data_dir: Path, figure_dir: Path) -> list[Realisat
     steps = 40
     tol = 1e-6
     errors = consensus_error_curve(p_phase, x0, steps)
-    reference = np.maximum(errors[1], 1e-16) * np.abs(eigenvalues[1]) ** np.arange(steps + 1)
-    reference[0] = 1.0
+    # The relative error is bounded by the m-th power of the SLEM.
+    # After the first step, all but one non-Perron component vanish.
+    reference = abs(eigenvalues[1]) ** np.arange(steps + 1)
 
     figure_dir.mkdir(parents=True, exist_ok=True)
-    plt.figure(figsize=(6.8, 4.3))
-    plt.semilogy(np.arange(steps + 1), errors, label="phase-optimised matrix")
+    plt.figure(figsize=(4.2, 3.15))
+    plt.semilogy(np.arange(steps + 1), errors, label="Measured")
     plt.semilogy(
         np.arange(steps + 1),
         reference,
         linestyle="--",
-        label=fr"spectral rate ${abs(eigenvalues[1]):.3f}^m$",
+        label=rf"Bound ${abs(eigenvalues[1]):.3f}^k$",
     )
-    plt.axhline(tol, linestyle=":", linewidth=1, label=fr"tolerance ${tol:g}$")
-    plt.xlabel(r"iteration $m$")
-    plt.ylabel(r"relative disagreement norm")
-    plt.legend()
+    plt.axhline(tol, linestyle=":", linewidth=1, label=rf"Tolerance $10^{{{int(np.log10(tol))}}}$")
+    plt.xlabel(r"Iteration $k$")
+    plt.ylabel(r"Relative disagreement")
+    plt.legend(fontsize=8, frameon=False)
     plt.tight_layout()
     plt.savefig(figure_dir / "fig_exp7_consensus.pdf")
     plt.close()
@@ -476,7 +424,9 @@ def parse_args() -> argparse.Namespace:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out-dir", type=Path, default=Path("data"), help="Directory for CSV outputs.")
+    parser.add_argument(
+        "--out-dir", type=Path, default=Path("data"), help="Directory for CSV outputs."
+    )
     parser.add_argument(
         "--figure-dir",
         type=Path,
